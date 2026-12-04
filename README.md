@@ -1,4 +1,18 @@
-# GBUFET — Gestion du Budget du Fonds d'Equipement du Trésor
+# SYGEFE AI — Assistant IA pour la gestion budgétaire publique
+
+Projet du **mémoire de Master 2 IA & Big Data** : un assistant conversationnel fiable, fondé sur la génération augmentée par recherche (RAG) et l'appel d'outils, ajouté à SYGEFE.
+
+L'assistant répond en français, depuis l'application, à cinq besoins : support utilisateur, législation financière (lois, décrets, directives UEMOA), rapports prévus, rapports non prévus et projections budgétaires. Le modèle tourne en local et ne produit jamais un chiffre lui-même : les montants viennent d'outils qui interrogent les données, dans les limites des droits de l'utilisateur connecté.
+
+- **Module IA** : [`gbufet-ai/`](gbufet-ai/README.md) — commencer par la [note de cadrage](gbufet-ai/docs/NOTE_DE_CADRAGE.md).
+- **Données** : fictives uniquement ; aucune donnée réelle de la DGTCP.
+- **Soutenance visée** : septembre-octobre 2027.
+
+Ce dépôt part d'une copie de SYGEFE 1.0.0, l'application livrée à la DGTCP, décrite ci-dessous.
+
+---
+
+## Application support : GBUFET — Gestion du Budget du Fonds d'Equipement du Trésor
 
 > Nom affiché dans l'application : **SYGEFE**.
 
@@ -49,7 +63,8 @@ GBUFET couvre l'ensemble du cycle budgétaire du Fonds d'Equipement du Trésor :
 ## Architecture du projet
 
 ```
-gbufet-project/
+gbufet-ai-project/
+├── gbufet-ai/           # Module IA du mémoire (docs, puis service FastAPI)
 ├── gbufet-app/          # Frontend Angular
 │   └── src/app/
 │       ├── components/layout/   # Sidebar, Header

@@ -1,14 +1,46 @@
 # CLAUDE.md — Guide de contexte projet pour Claude Code
 
-Ce fichier donne à Claude Code le contexte nécessaire pour travailler efficacement sur GBUFET sans re-dériver le contexte à chaque session.
+Ce fichier donne à Claude Code le contexte nécessaire pour travailler efficacement sur SYGEFE AI sans re-dériver le contexte à chaque session.
 
 ---
 
 ## Projet
 
-**GBUFET** — Gestion du Budget du Fonds d'Équipement du Trésor (nom affiché dans l'application : **SYGEFE**)  
-Client : **DGTCP** (Direction Générale du Trésor et de la Comptabilité Publique), Togo  
-Objectif : Couvrir le cycle budgétaire complet — élaboration, exécution, compte de réserve, supervision.
+**SYGEFE AI** — projet du mémoire de Master 2 IA & Big Data : un assistant IA (RAG + appel d'outils) ajouté à SYGEFE.  
+Soutenance visée : septembre-octobre 2027 ; objectif « système évalué » fin juin 2027. Accord de la hiérarchie DGTCP obtenu.
+
+Ce dépôt part d'une **copie de SYGEFE 1.0.0** (projet `gbufet-project`, livré à la DGTCP pour la production).
+Les deux dépôts sont indépendants : la version DGTCP ne reçoit rien de l'IA ; un correctif de la version DGTCP utile ici se reporte à la main.
+
+**Application support** : GBUFET — Gestion du Budget du Fonds d'Équipement du Trésor (nom affiché : **SYGEFE**), DGTCP Togo.
+Elle couvre le cycle budgétaire complet — élaboration, exécution, compte de réserve, supervision.
+
+---
+
+## Module IA (`gbufet-ai/`)
+
+Documentation de référence dans `gbufet-ai/docs/` — commencer par `NOTE_DE_CADRAGE.md`.
+
+**Périmètre figé à 5 fonctions** (aucune autre avant leur évaluation) :
+
+| | Fonction | Moyen |
+|---|---|---|
+| F1 | Support utilisateur | RAG sur la documentation de SYGEFE |
+| F2 | Législation financière | RAG sur lois, décrets, arrêtés, directives UEMOA, citation obligatoire |
+| F3 | Rapports prévus | Appel des états existants |
+| F4 | Rapports non prévus | Combinaison d'outils de requête contrôlés (pas de SQL libre) |
+| F5 | Projections | Calcul statistique par le code, explication par le modèle |
+
+**Principes non négociables** :
+- Le modèle ne produit jamais un chiffre : tout montant vient d'un outil.
+- Toute affirmation juridique est sourcée (texte, article, date) ; sans source, « je ne sais pas ».
+- Les droits de l'utilisateur connecté s'appliquent (jeton relayé, permission `assistant:use`).
+- Lecture seule : l'assistant ne crée, ne modifie, ne valide rien.
+- Modèle local (Ollama) : aucune donnée ne part vers un service extérieur.
+- **Données fictives uniquement** (au moins 3 exercices simulés) : aucune donnée réelle de la DGTCP.
+
+**Stack IA prévue** : service Python FastAPI à côté du backend, Ollama, pgvector, OCR Tesseract (à confirmer).
+L'état d'avancement suit `gbufet-ai/docs/CALENDRIER.md` ; chaque décision va dans `gbufet-ai/docs/JOURNAL_DECISIONS.md`.
 
 ---
 
@@ -33,9 +65,10 @@ Démarrage dev : backend `localhost:8082`, frontend `localhost:4200`.
 ## Structure monorepo
 
 ```
-gbufet-project/
+gbufet-ai-project/
 ├── CLAUDE.md                    ← ce fichier
 ├── README.md                    ← documentation générale (stack, install, rôles)
+├── gbufet-ai/                   ← Module IA du mémoire (docs/ pour l'instant, puis service FastAPI)
 ├── gbufet-app/                  ← Frontend Angular
 │   └── src/app/
 │       ├── app.routes.ts        ← routing (guards + permissions)
@@ -166,7 +199,15 @@ Voir `docs/CONVENTIONS.md` pour les règles détaillées. Points essentiels :
 
 ## Modules à venir (backlog)
 
-Aucun module en attente.
+Le module IA, phase par phase : voir `gbufet-ai/docs/CALENDRIER.md`.
+
+---
+
+## Habitudes de travail
+
+- Toujours converser en français.
+- Ne jamais committer sans demande explicite ; commits directs sur `master`, sans branche.
+- Projet académique : ne pas parler de mise en production DGTCP, c'est le rôle de `gbufet-project`.
 
 ---
 
