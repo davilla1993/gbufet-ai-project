@@ -1,0 +1,162 @@
+====================================================================================================
+                            BUDGET 2026 - DGTCP
+                        LISTE DES COMPTES PRÉVISIONNELS
+====================================================================================================
+
+I- DÉPENSES DE FONCTIONNEMENT
+====================================================================================================
+
+60 - ACHAT DE BIENS
+├── 601 - Matières, matériel et fournitures
+│   ├── 6011 - Carburants et lubrifiants
+│   ├── 6012 - Produits d'entretien (Papier hygiénique, Désodorisant)
+│   ├── 6013 - Fournitures de bureau
+│   ├── 6014 - Fournitures informatiques (Toner, cartouches d'encre)
+│   ├── 6017 - Valeurs inactives et autres imprimés
+│   │   ├── 601701 - Chéquiers de la DOB
+│   │   └── 601702 - Livres journaux T70, T71, Cachets, imprimés libres
+│   ├── 6019 - Documentations et abonnements
+│   │   ├── 601901 - Documentations (Acquisition d'ouvrages spécifiques)
+│   │   └── 601902 - Abonnements (Journaux officiels)
+│   └── 6021 - Frais d'alimentation (Eau minérale)
+
+61 - ACQUISITIONS DE SERVICES
+├── 611 - Frais de transport et de mission
+│   └── 6112 - Mission du personnel
+│       ├── 611201 - Frais de représentation
+│       ├── 611202 - Mission des IPC pour les activités de contrôle
+│       ├── 611203 - Mission de supervision des travaux de construction des TR
+│       └── 611204 - Missions du personnel (Chauffeur, Escortes, et autres)
+├── 613 - Frais de poste et de télécommunications
+│   ├── 6131 - Affranchissement (DHL)
+│   └── 6133 - Internet
+│       ├── 613301 - Liaison TRESOR-BCEAO de GVA
+│       ├── 613302 - Liaison Internet sites distants
+│       └── 613303 - Abonnement internet des cinq TR
+├── 614 - Entretien, réparation et maintenance
+│   ├── 6143 - Entretien de bâtiments
+│   ├── 6145 - Entretien et réparations de mobiliers
+│   ├── 6146 - Entretien et réparations de matériels de bureau
+│   ├── 6147 - Entretien de matériels informatiques
+│   ├── 6148 - Entretien de matériels des véhicules
+│   └── 6149 - Autres entretien, réparation et maintenance
+│       ├── 614901 - Maintenance de TMS/X (STAR)
+│       ├── 614902 - NEW WEBCLEARING (SICA)
+│       ├── 614903 - Datacenter (CFAO)
+│       └── 614904 - Maintenance sécuritaire biannuelle des équipements SI
+├── 615 - Assurances
+│   └── 6151 - Assurances des véhicules
+├── 617 - Frais de relations publiques
+│   └── 6171 - Réceptions
+└── 618 - Dépenses de communication
+    └── 6181 - Dépenses de communication
+
+62 - AUTRES SERVICES
+├── 622 - Prestations de services
+│   ├── 6222 - Rémunération et honoraires
+│   │   ├── 622201 - Actualisation schéma directeur du SI
+│   │   ├── 622202 - Renouvellement contrat SOC
+│   │   ├── 622203 - Audit juridique des textes (Consultant)
+│   │   ├── 622204 - Référentiel de gestion financière (Consultant)
+│   │   ├── 622205 - Déploiement logiciel comptabilité matières
+│   │   ├── 622206 - Contrats des experts (Comptabilité matières)
+│   │   ├── 622207 - Sécurisation du SI (SOC as a Service)
+│   │   ├── 622208 - Maintenance contrôle d'accès et vidéosurveillance
+│   │   ├── 622209 - Surveillance et gardiennage (Tokoin Doumassesse)
+│   │   ├── 622210 - Surveillance et gardiennage (Hedzranawoe)
+│   │   ├── 622211 - Maintenance groupes électrogènes
+│   │   ├── 622212 - Ramassage des déchets solides
+│   │   └── 622213 - Refonte du site Web
+│   └── 6224 - Ateliers, colloques, séminaires
+│       ├── 622401 - Audit interne sécurité du SI
+│       ├── 622402 - Tests de robustesse (Pentests)
+│       ├── 622403 - Audit de performance du site Web
+│       ├── 622404 - Revue annuelle de la charte graphique
+│       ├── 622405 - Production bulletins statistiques de la dette
+│       ├── 622406 - Formation et analyse des titres publics
+│       ├── 622407 - Organisation des discussions budgétaires
+│       ├── 622408 - Prospection des recettes de services
+│       ├── 622409 - Organisation ventes aux enchères
+│       └── 622410 - Empaquetage pièces comptables (six CPE)
+├── 623 - Frais de formation du personnel
+│   └── 6231 - Frais de formation du personnel
+│       ├── 623101 - Formation sur le GSCAM (DAM/DI)
+│       ├── 623102 - Formation personnel IT
+│       ├── 623103 - Sensibilisation sécurité SI
+│       ├── 623104 - Formation sur le PCA
+│       ├── 623105 - Formation rédaction articles Web
+│       ├── 623106 - Formation en légistique
+│       ├── 623107 - Formation production comptes de gestion
+│       ├── 623108 - Formation collectivités territoriales
+│       ├── 623109 - Formation EPN
+│       ├── 623110 - Formation comptables matières (processus)
+│       ├── 623111 - Formation logiciel comptabilité matières
+│       ├── 623112 - Sensibilisation ministères (compta matières)
+│       ├── 623113 - Formation utilisation logiciel (compta matières)
+│       ├── 623114 - Sensibilisation établissements publics
+│       ├── 623115 - Formation logiciels Capital Digital et Connect
+│       ├── 623116 - Statistiques dette secteur public
+│       ├── 623117 - Analyse viabilité dette publique
+│       ├── 623118 - Formation avancée SYGADE
+│       ├── 623119 - Nouveaux instruments de dette
+│       ├── 623120 - Formation procédures d'accès et piste d'audit
+│       ├── 623121 - Suivi formation procédures d'accès
+│       ├── 623122 - Formation mise à jour habilitations
+│       ├── 623123 - Suivi formation mise à jour habilitations
+│       ├── 623124 - Formation statistiques finances publiques (AFRITAC)
+│       ├── 623125 - Formation sur la Position Nette du Trésor
+│       ├── 623126 - Formation statistiques finances publiques (ACCE/DOFIPE)
+│       ├── 623127 - Formation régisseurs et liquidateurs
+│       ├── 623128 - Recyclage comptables directs du Trésor
+│       ├── 623129 - Formation régisseurs d'avance
+│       ├── 623130 - Formation trésoriers ministériels
+│       ├── 623131 - Sensibilisation ordonnateurs et contrôleurs
+│       ├── 623132 - Renforcement capacités UGP
+│       └── 623133 - Formation gestion dette et financement Etat
+└── 629 - Autres acquisitions de services
+
+64 - TRANSFERTS
+└── 646 - Transferts aux organisations internationales
+    └── 6461 - Transferts aux organismes internationaux
+        └── 646101 - Cotisation à l'AIST
+
+66 - CHARGES DE PERSONNEL
+├── 661 - Rémunération du personnel d'appui
+│   └── 6612 - Rémunération du personnel d'appui
+└── 663 - Primes et indemnités
+    └── 6639 - Autres indemnités et motivations diverses
+
+69 - IMPREVUES POUR FORMATION ET DIVERSES ACTIVITES
+
+====================================================================================================
+II- DÉPENSES D'INVESTISSEMENT
+====================================================================================================
+
+21 - IMMOBILISATIONS INCORPORELLES
+└── 213 - Conceptions de systèmes d'organisations - logiciels
+    └── 2131 - Développement de systèmes d'exploitation et de logiciels
+        ├── 213101 - Développement interne des applications
+        ├── 213102 - Plateforme sensibilisation cybersécurité (Licence)
+        ├── 213103 - Licence Oracle (SYGADE, SICA)
+        ├── 213104 - Licence CFT (SICA)
+        ├── 213105 - Licence Certificat SSL
+        ├── 213106 - Licence Antivirus (postes déconcentrés)
+        ├── 213107 - Licence Bitdefender GravityZone
+        ├── 213108 - SI comptabilité matières (Etablissements publics)
+        └── 213109 - SI comptabilité matières (Collectivités territoriales)
+
+24 - ACQUISITIONS DE MATERIEL ET MOBILIER
+├── 241 - Mobilier et matériel de bureau
+│   ├── 2411 - Mobilier de bureau
+│   │   └── 241101 - Bureaux, fauteuils, armoires, tableaux
+│   └── 2412 - Matériel de bureau
+│       └── 241201 - Photocopieurs, scanners, calculatrices, etc.
+└── 242 - Matériel informatique
+    ├── 2421 - Matériel micro-informatique
+    │   └── 242101 - Ordinateurs, imprimantes, onduleurs
+    └── 2429 - Autres matériels informatiques
+        └── 242901 - Equipements de réserve (Disques durs, switchs, etc.)
+
+====================================================================================================
+Note : Cette liste reflète la structure des comptes prévisionnels pour l'exercice 2026.
+====================================================================================================

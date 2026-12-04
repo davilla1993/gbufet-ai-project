@@ -1,0 +1,43 @@
+<dialog appModale class="modal-content" (fermer)="closed.emit()" role="alertdialog" [fermableParFond]="true">
+    <div class="modal-header">
+      <h3 class="modal-title">Détails de la demande</h3>
+      <button class="btn-icon-close" (click)="closed.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="modal-body">
+      @if (amenagement(); as a) {
+        <div class="detail-rows">
+          <div class="detail-row">
+            <span class="detail-label">Type</span>
+            <span class="badge" [ngClass]="a.type === 'VIREMENT_CREDIT' ? 'badge-virement' : 'badge-reaffectation'">
+              {{ a.type === 'VIREMENT_CREDIT' ? 'Virement de crédits' : 'Réaffectation trimestrielle' }}
+            </span>
+          </div>
+          <div class="detail-row full">
+            <span class="detail-label">Source (−)</span>
+            <div class="detail-val">
+              <span class="font-mono text-sm">{{ a.sourceLigne?.nomenclature?.code }}</span>
+              <span class="text-muted"> — {{ a.sourceLigne?.nomenclature?.libelle }}</span>
+              <div class="text-xs text-muted">{{ a.sourceLigne?.direction?.code }} · {{ a.sourceLigne?.nomActivite }}</div>
+            </div>
+          </div>
+          <div class="detail-row full">
+            <span class="detail-label">Cible (+)</span>
+            <div class="detail-val">
+              <span class="font-mono text-sm">{{ a.cibleLigne?.nomenclature?.code }}</span>
+              <span class="text-muted"> — {{ a.cibleLigne?.nomenclature?.libelle }}</span>
+              <div class="text-xs text-muted">{{ a.cibleLigne?.direction?.code }} · {{ a.cibleLigne?.nomActivite }}</div>
+            </div>
+          </div>
+          @if (a.motifRejet) {
+            <div class="detail-row full">
+              <span class="detail-label">Motif de rejet</span>
+              <div class="motif-rejet-box">{{ a.motifRejet }}</div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-primary" (click)="closed.emit()">Fermer</button>
+    </div>
+  </dialog>

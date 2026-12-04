@@ -1,0 +1,179 @@
+
+<!-- Modal confirmation soumission -->
+@if (showVirementConfirm()) {
+  <dialog appModale class="modal-content" (fermer)="showVirementConfirm.set(false)" role="alertdialog" [fermableParFond]="true">
+      <div class="modal-header">
+        <h3 class="modal-title">Soumettre le virement à l'OD</h3>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-intro">Vous êtes sur le point de soumettre ce virement à l'Ordonnateur Délégué pour validation :</p>
+        <div class="confirm-box danger-bg mb-2">
+          <strong>SOURCE (−) :</strong> {{ ligneSourceCourante?.direction?.code }} — {{ ligneSourceCourante?.nomenclature?.code }} ({{ ligneSourceCourante?.nomenclature?.libelle }})
+        </div>
+        <div class="confirm-box success-bg mb-2">
+          <strong>CIBLE (+) :</strong> {{ ligneCibleCourante?.direction?.code }} — {{ ligneCibleCourante?.nomenclature?.code }} ({{ ligneCibleCourante?.nomenclature?.libelle }})
+        </div>
+        <div class="confirm-box primary-bg text-center">
+          <strong>MONTANT : {{ formatAmount(virementForm.get('montant')?.value) }} FCFA</strong>
+        </div>
+        <p class="text-muted text-sm confirm-note">
+          Le virement ne sera appliqué qu'après approbation de l'OD. Aucune modification n'est possible après soumission.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showVirementConfirm.set(false)">Annuler</button>
+        <button class="btn btn-primary" [disabled]="loadingVirement()" (click)="confirmVirement()">
+          {{ loadingVirement() ? 'Soumission…' : 'Soumettre à l\'OD' }}
+        </button>
+      </div>
+    </dialog>
+}
+
+<!-- Modal formulaire nouveau virement -->
+@if (showVirementModal()) {
+  <dialog appModale class="modal-content modal-lg" (fermer)="showVirementModal.set(false)">
+      <div class="modal-header">
+        <h3 class="modal-title">Nouveau virement de crédits</h3>
+        <button class="btn-icon-close" (click)="showVirementModal.set(false)"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted text-sm modal-intro">Transfère des fonds d'une ligne excédentaire vers une ligne déficitaire. La demande sera soumise à l'OD pour validation.</p>
+        <form [formGroup]="virementForm">
+
+          <div class="section-title text-danger">Débiter de la ligne source</div>
+          <div class="form-group full">
+            <app-search-select ariaLabel="Ligne source à débiter" formControlName="sourceId" [items]="lignes()" [valueFn]="ligneId" [searchFn]="ligneTexte"
+                               ariaLabel="Ligne source" placeholder="Rechercher la ligne source…" searchPlaceholder="Direction, code, libellé…">
+                <ng-template #selected let-l>
+                  <span class="dir-badge">{{ l.direction.code }}</span>
+                  <span class="ls-code font-mono">{{ l.nomenclature.code }}</span>
+                  <span class="ls-libelle">{{ l.nomenclature.libelle }}</span>
+                </ng-template>
+                <ng-template #option let-l>
+                  <div class="ls-opt-top">
+                    <span class="ls-opt-code font-mono">{{ l.nomenclature.code }}</span>
+                    <span class="ls-opt-dispo">{{ formatAmount(l.montantPrevisionnel - (l.montantExecute||0)) }} F dispo</span>
+                  </div>
+                  <div class="ls-opt-libelle">{{ l.nomenclature.libelle }}</div>
+                  <div class="ls-opt-desc text-muted text-xs">{{ l.nomActivite }}</div>
+                </ng-template>
+              </app-search-select>
+          </div>
+
+          @if (ligneSourceCourante) {
+            <div class="solde-bar danger-bg">
+              <div class="solde-item">
+                <span class="solde-label">Disponible</span>
+                <span class="solde-val font-bold">{{ formatAmount(dispoSource) }} FCFA</span>
+              </div>
+            </div>
+          }
+
+          <div class="section-title text-success section-title-espace-large">Créditer la ligne cible</div>
+          <div class="form-group full">
+            <app-search-select ariaLabel="Ligne cible à créditer" formControlName="cibleId" [items]="ciblesVirement()" [valueFn]="ligneId" [searchFn]="ligneTexte"
+                               ariaLabel="Ligne cible" placeholder="Rechercher la ligne cible…" searchPlaceholder="Direction, code, libellé…">
+                <ng-template #selected let-l>
+                  <span class="dir-badge">{{ l.direction.code }}</span>
+                  <span class="ls-code font-mono">{{ l.nomenclature.code }}</span>
+                  <span class="ls-libelle">{{ l.nomenclature.libelle }}</span>
+                </ng-template>
+                <ng-template #option let-l>
+                  <div class="ls-opt-top">
+                    <span class="ls-opt-code font-mono">{{ l.nomenclature.code }}</span>
+                    <span class="ls-opt-dispo">{{ formatAmount(l.montantPrevisionnel - (l.montantExecute||0)) }} F dispo</span>
+                  </div>
+                  <div class="ls-opt-libelle">{{ l.nomenclature.libelle }}</div>
+                  <div class="ls-opt-desc text-muted text-xs">{{ l.nomActivite }}</div>
+                </ng-template>
+              </app-search-select>
+          </div>
+
+          <div class="section-title section-title-espace-large">Montant du virement</div>
+          <div class="form-group">
+            <input type="text" appMontant class="form-input text-lg font-mono font-bold" formControlName="montant" placeholder="Ex : 500 000">
+            @if ((virementForm.value.montant ?? 0) > dispoSource) {
+              <span class="field-error" role="alert">Le montant dépasse le disponible de la ligne source.</span>
+            }
+            @if (virementMemeLigne) {
+              <span class="field-error" role="alert">Même ligne (compte, direction, activité) : passez par la réaffectation trimestrielle.</span>
+            }
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showVirementModal.set(false)">Annuler</button>
+        <button class="btn btn-primary" [disabled]="!virementValide || loadingVirement()" (click)="submitVirement()">
+          Soumettre à l'OD pour validation
+        </button>
+      </div>
+    </dialog>
+}
+
+<!-- Liste des demandes -->
+<div class="card">
+  <div class="card-header liste-entete">
+    <div>
+      <h2 class="card-title">Demandes de virement de crédits</h2>
+      <p class="text-muted text-sm">Historique de vos demandes de virement et leur statut de validation.</p>
+    </div>
+    <button class="btn btn-primary" (click)="showVirementModal.set(true)">
+      <span class="material-icons-round icone-ajout">add</span>Nouveau virement
+    </button>
+  </div>
+  <ng-content select="[feedback]" />
+  <div class="card-body liste-corps">
+    @if (loadingVirements()) {
+      <div class="text-muted liste-chargement">Chargement…</div>
+    } @else if (virements().length === 0) {
+      <div class="empty-state">
+        <span class="material-icons-round icone-vide">swap_horiz</span>
+        <p>Aucune demande de virement soumise.</p>
+        <button class="btn btn-primary" (click)="showVirementModal.set(true)">Créer une demande</button>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Source (−)</th>
+              <th>Cible (+)</th>
+              <th class="text-right">Montant (FCFA)</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of virements(); track v.publicId) {
+              <tr>
+                <td class="text-xs font-mono">{{ v.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="text-sm">
+                  <div class="font-mono text-xs">{{ v.sourceLigne?.nomenclature?.code }}</div>
+                  <div class="text-muted text-xs">{{ v.sourceLigne?.direction?.code }} · {{ v.sourceLigne?.nomenclature?.libelle }}</div>
+                </td>
+                <td class="text-sm">
+                  <div class="font-mono text-xs">{{ v.cibleLigne?.nomenclature?.code }}</div>
+                  <div class="text-muted text-xs">{{ v.cibleLigne?.direction?.code }} · {{ v.cibleLigne?.nomenclature?.libelle }}</div>
+                </td>
+                <td class="text-right font-mono font-bold">{{ formatAmount(v.montant) }}</td>
+                <td>
+                  @if (v.statut === 'EN_ATTENTE_OD') {
+                    <span class="badge badge-warning">En attente OD</span>
+                  } @else if (v.statut === 'APPROUVE') {
+                    <span class="badge badge-success">Approuvé</span>
+                  } @else {
+                    <span class="badge badge-danger">Rejeté</span>
+                  }
+                </td>
+                <td class="text-center">
+                  <button class="btn-link text-xs" (click)="detail.emit(v)">Détails</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

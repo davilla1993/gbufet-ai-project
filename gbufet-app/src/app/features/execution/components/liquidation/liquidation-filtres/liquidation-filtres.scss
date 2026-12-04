@@ -1,0 +1,27 @@
+:host { display: block; }
+
+.page-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* ── Groupe de filtres ── */
+.filter-group-horizontal {
+  display: flex;
+  gap: 8px;
+  background: var(--bg-subtle);
+  padding: 5px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+}
+
+.exercice-select, .direction-select, .trimestre-select {
+  background: transparent;
+  border: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-main);
+  padding: 5px 14px;
+  cursor: pointer;
+  outline: none;
+  max-width: 320px;
+
+  &:not(:last-child) { border-right: 1px solid var(--border); }
+}

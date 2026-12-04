@@ -1,0 +1,19 @@
+@if (chargement()) {
+  <p class="text-sm text-muted">Chargement…</p>
+} @else if (pieces().length === 0) {
+  <p class="text-sm text-muted">Aucune pièce justificative.</p>
+} @else {
+  <div class="pieces">
+    @for (piece of pieces(); track piece.valeur) {
+      <app-bloc-piece
+        [piece]="piece"
+        [idPrefixe]="'lecture-' + piece.valeur"
+        [numeroLecture]="liquidation()[piece.champNumero]"
+        [fichierEnregistre]="fichier(piece.valeur)"
+        (telecharger)="telecharger($event)" />
+    }
+  </div>
+}
+@if (erreur()) {
+  <span class="field-error" role="alert">{{ erreur() }}</span>
+}

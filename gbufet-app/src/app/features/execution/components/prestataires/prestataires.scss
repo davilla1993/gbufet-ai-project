@@ -1,0 +1,139 @@
+/* Reuse global variables from styles.scss */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.page-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+
+.text-main   { color: var(--text-main); }
+
+/* ── Type selector ───────────────────────────────────────────────────────── */
+.type-selector {
+  display: flex;
+  gap: 12px;
+}
+
+.type-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.type-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.type-btn.active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.type-icon {
+  font-size: 18px;
+}
+
+/* ── Liste ───────────────────────────────────────────────────────────────── */
+.icone-plus { font-size: 16px; margin-right: 4px; line-height: 1; }
+.col-statut { width: 90px; }
+.col-actions { width: 110px; text-align: center; }
+.cell-vide { padding: 24px; text-align: center; color: var(--text-muted); }
+.actions-ligne {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.btn-icone { padding: 4px; }
+.btn-icone-danger { color: var(--danger); }
+
+/* ── Fenêtres ────────────────────────────────────────────────────────────── */
+.form-grid-apres-type { margin-top: 20px; }
+.groupe-actif { margin-top: 4px; }
+.label-case {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+.case-active {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+.titre-danger { color: var(--danger); }
+.suppression-intro { color: var(--text-main); margin: 0 0 8px; }
+.suppression-cible { font-weight: 600; color: var(--text-main); margin: 0 0 16px; }
+.suppression-note { color: var(--text-muted); font-size: 13px; margin: 0; }
+
+/* ── Pagination ───────────────────────────────────────────────────────────── */
+.pagination-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: #FAFAF9;
+}
+
+/* ── Modal ───────────────────────────────────────────────────────────────── */
+
+.modal-dialog { max-width: 780px; }
+
+.modal-sm { max-width: 420px; }
+
+.modal-content {
+  margin-bottom: 0;
+  box-shadow: 0 20px 25px -5px rgba(0,0,0,.1), 0 10px 10px -5px rgba(0,0,0,.04);
+  max-height: calc(90 * var(--vh));
+  overflow-y: auto;
+}
+
+/* ── Form ────────────────────────────────────────────────────────────────── */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: var(--radius-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-danger:hover { background: var(--danger-hover); }

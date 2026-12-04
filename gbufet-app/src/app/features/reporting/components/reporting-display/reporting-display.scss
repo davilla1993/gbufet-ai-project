@@ -1,0 +1,198 @@
+.page-container {
+  /* La marge de page vient de .content-wrapper (layout) : pas de retrait en plus */
+  padding: 0;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.page-header {
+  margin-bottom: 24px;
+  .page-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text-main);
+    margin: 0;
+  }
+  .page-subtitle {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    margin-top: 4px;
+  }
+}
+
+.filter-card {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid rgba(0,0,0,0.05);
+  margin-bottom: 24px;
+
+  .filter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+  
+  .form-group {
+    margin: 0;
+    .form-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+      display: block;
+    }
+  }
+}
+
+.tree-card {
+  background: white;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(0,0,0,0.05);
+
+  .tree-header {
+    display: flex;
+    padding: 12px 16px;
+    background: var(--bg-app);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    .tree-col-nom { flex: 1; }
+    .tree-col-num { width: 140px; text-align: right; }
+  }
+
+  .tree-container {
+    .tree-article-block {
+      border-bottom: 1px solid var(--bg-subtle);
+      &:last-child { border-bottom: none; }
+    }
+
+    .tree-row {
+      display: flex;
+      padding: 12px 16px;
+      align-items: center;
+      transition: background-color 0.2s;
+      cursor: pointer;
+
+      &:hover {
+        background-color: var(--bg-app);
+      }
+
+      .tree-col-nom { flex: 1; }
+      .tree-col-num { width: 140px; text-align: right; }
+
+      .tree-toggle {
+        display: inline-block;
+        width: 20px;
+        color: var(--text-muted);
+        font-size: 1.1rem;
+        user-select: none;
+      }
+
+      &.level-1 {
+        background-color: white;
+        border-bottom: 1px solid var(--bg-subtle);
+      }
+
+      &.level-2 {
+        background-color: #fbfcfd;
+        border-bottom: 1px solid var(--bg-subtle);
+      }
+
+      &.level-3 {
+        cursor: default;
+      }
+    }
+  }
+}
+
+// Progress Bar
+.progress-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-end;
+  
+  .progress-bar {
+    width: 60px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    
+    .progress-fill {
+      height: 100%;
+      background: var(--info);
+      border-radius: 4px;
+    }
+  }
+  
+  .progress-text {
+    font-size: 0.75rem;
+    width: 35px;
+    text-align: right;
+  }
+}
+
+// Utilitaires
+.text-info { color: var(--info); }
+.pl-6 { padding-left: 1.5rem; }
+.pl-12 { padding-left: 3rem; }
+.pl-16 { padding-left: 4rem; }
+.gap-2 { gap: 0.5rem; }
+.items-center { align-items: center; }
+.flex { display: flex; }
+.invisible { visibility: hidden; }
+.bg-gray-50 { background-color: #f9fafb; }
+.italic { font-style: italic; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.375rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  
+  &-dark { background: var(--text-main); color: white; }
+  &-secondary { background: var(--border); color: #475569; }
+}
+
+.loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem;
+  color: var(--text-muted);
+  
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid rgba(0,0,0,0.1);
+    border-top-color: var(--text-main);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 1rem;
+  }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Impression (Ctrl+P) : vue compacte, montants sur une ligne ── */
+@media print {
+  .page-header { margin-bottom: 8px; .page-title { font-size: 16px; } .page-subtitle { font-size: 10px; } }
+  .filter-card { margin-bottom: 8px; box-shadow: none; .card-body { padding: 6px 10px; } .form-label { font-size: 8px; } select { font-size: 10px; padding: 2px 6px; height: auto; appearance: none; background: none; } }
+  .tree-header, .tree-row { font-size: 10px; }
+  .tree-col-num { width: 118px !important; white-space: nowrap; }
+  .tree-row { break-inside: avoid; page-break-inside: avoid; }
+}

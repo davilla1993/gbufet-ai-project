@@ -1,0 +1,183 @@
+<dialog appModale class="modal-dialog" (fermer)="fermer.emit()" [occupee]="saving()">
+  <div class="card modal-content">
+    <div class="card-header">
+      <h3 class="card-title">{{ isEditing() ? 'Modifier l\'utilisateur' : 'Nouvel utilisateur' }}</h3>
+      <button class="btn btn-ghost btn-close" (click)="fermer.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="userForm" (ngSubmit)="save()">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="user-last-name" class="form-label">Nom <span class="req" aria-hidden="true">*</span></label>
+            <input id="user-last-name" aria-required="true" type="text" class="form-input" formControlName="lastName" maxlength="100">
+            @if (userForm.get('lastName')?.invalid && userForm.get('lastName')?.touched) {
+              @if (userForm.get('lastName')?.hasError('required')) {
+                <div class="field-error" role="alert">Obligatoire</div>
+              }
+              @if (userForm.get('lastName')?.hasError('minlength')) {
+                <div class="field-error" role="alert">Minimum 3 caractères</div>
+              }
+            }
+          </div>
+          <div class="form-group">
+            <label for="user-first-name" class="form-label">Prénom <span class="req" aria-hidden="true">*</span></label>
+            <input id="user-first-name" aria-required="true" type="text" class="form-input" formControlName="firstName" maxlength="150">
+            @if (userForm.get('firstName')?.invalid && userForm.get('firstName')?.touched) {
+              @if (userForm.get('firstName')?.hasError('required')) {
+                <div class="field-error" role="alert">Obligatoire</div>
+              }
+              @if (userForm.get('firstName')?.hasError('minlength')) {
+                <div class="field-error" role="alert">Minimum 3 caractères</div>
+              }
+            }
+          </div>
+          <div class="form-group">
+              <label for="user-username" class="form-label">Identifiant <span class="req" aria-hidden="true">*</span></label>
+              <input id="user-username" aria-required="true" type="text" class="form-input"
+                formControlName="username"
+                [readOnly]="isEditing()"
+                [style.background]="isEditing() ? 'var(--bg-app)' : ''"
+                [style.cursor]="isEditing() ? 'not-allowed' : ''"
+                [title]="isEditing() ? 'Le nom d\'utilisateur ne peut pas être modifié' : ''">
+              @if (isEditing()) {
+                <div class="champ-verrouille"><span class="material-icons-round mi">lock</span> Non modifiable</div>
+              }
+              @if (userForm.get('username')?.invalid && userForm.get('username')?.touched) {
+                @if (userForm.get('username')?.hasError('required')) {
+                  <div class="field-error" role="alert">Obligatoire</div>
+                }
+                @if (userForm.get('username')?.hasError('minlength')) {
+                  <div class="field-error" role="alert">Minimum 3 caractères</div>
+                }
+                @if (userForm.get('username')?.hasError('maxlength')) {
+                  <div class="field-error" role="alert">Maximum 20 caractères</div>
+                }
+              }
+          </div>
+          <div class="form-group">
+              <label for="user-matricule" class="form-label">Matricule <span class="req" aria-hidden="true">*</span></label>
+              <input id="user-matricule" aria-required="true" type="text" class="form-input" formControlName="matricule" maxlength="50">
+              @if (userForm.get('matricule')?.invalid && userForm.get('matricule')?.touched) {
+                <div class="field-error" role="alert">Obligatoire</div>
+              }
+          </div>
+          <div class="form-group">
+              <label for="user-email" class="form-label">Adresse e-mail <span class="req" aria-hidden="true">*</span></label>
+              @if (isEditing()) {
+                <input id="user-email" type="email" class="form-input" formControlName="email" readonly
+                  style="background: var(--bg-app); cursor: not-allowed"
+                  title="L'adresse email ne peut pas être modifiée">
+                <div class="champ-verrouille"><span class="material-icons-round mi">lock</span> Non modifiable</div>
+              } @else {
+                <div class="email-saisie">
+                  <input id="user-email" aria-required="true" type="text" class="form-input" formControlName="email"
+                    placeholder="prenom.nom" autocomplete="off" spellcheck="false"
+                    aria-describedby="user-email-domaine">
+                  <span id="user-email-domaine" class="email-domaine">&#64;{{ emailDomain }}</span>
+                </div>
+              }
+              @if (userForm.get('email')?.invalid && (userForm.get('email')?.dirty || userForm.get('email')?.touched)) {
+                @if (userForm.get('email')?.hasError('required')) {
+                  <div class="field-error" role="alert">Obligatoire</div>
+                }
+                @if (userForm.get('email')?.hasError('institutionalEmail')) {
+                  <div class="field-error" role="alert">Saisir seulement la partie avant le &#64; (lettres, chiffres, point, tiret)</div>
+                }
+              }
+          </div>
+          <div class="form-group">
+              <label for="user-phone-number" class="form-label">Téléphone</label>
+              <input id="user-phone-number" type="text" class="form-input" formControlName="phoneNumber">
+              @if (userForm.get('phoneNumber')?.invalid && userForm.get('phoneNumber')?.touched) {
+                @if (userForm.get('phoneNumber')?.hasError('pattern')) {
+                  <div class="field-error" role="alert">Numéro invalide. Ex: 90010203 ou +228 90010203</div>
+                }
+              }
+          </div>
+
+          <div class="form-group full-width">
+            <label class="form-label">Structure (Direction) <span class="req" aria-hidden="true">*</span></label>
+            <app-search-select ariaLabel="Structure (Direction)" formControlName="directionPublicId" [items]="directionsProposees()" [valueFn]="directionId"
+                               [labelFn]="directionLabel" ariaLabel="Structure (Direction)"
+                               placeholder="-- Sélectionner --" searchPlaceholder="Code ou nom…"
+                               [invalid]="!!userForm.get('directionPublicId')?.invalid && !!userForm.get('directionPublicId')?.touched" />
+            @if (userForm.get('directionPublicId')?.invalid && userForm.get('directionPublicId')?.touched) {
+              <div class="field-error" role="alert">Structure obligatoire</div>
+            }
+          </div>
+
+          <div class="form-group">
+              <label class="form-label">Poste / fonction <span class="req" aria-hidden="true">*</span></label>
+              <app-search-select ariaLabel="Poste / fonction" formControlName="postePublicId" [items]="postesProposes()" [valueFn]="posteId"
+                                 [labelFn]="posteLabel" ariaLabel="Poste / fonction"
+                                 placeholder="-- Sélectionner --" searchPlaceholder="Intitulé du poste…"
+                                 [invalid]="!!userForm.get('postePublicId')?.invalid && !!userForm.get('postePublicId')?.touched" />
+              @if (userForm.get('postePublicId')?.invalid && userForm.get('postePublicId')?.touched) {
+                <div class="field-error" role="alert">Poste obligatoire</div>
+              }
+          </div>
+
+          <div class="form-group">
+              <label for="user-role-public-id" class="form-label">Rôle <span class="req" aria-hidden="true">*</span></label>
+              <select id="user-role-public-id" aria-required="true" class="form-input" formControlName="rolePublicId">
+                <option value="">-- Sélectionner --</option>
+                @for (r of assignableRoles(); track r.publicId) {
+                  <option [value]="r.publicId">{{ r.name }}</option>
+                }
+              </select>
+              @if (userForm.get('rolePublicId')?.invalid && userForm.get('rolePublicId')?.touched) {
+                <div class="field-error" role="alert">Rôle obligatoire</div>
+              }
+              @if (editingOwnAccount()) {
+                <div class="text-xs text-muted">Votre propre rôle ne peut être changé que par un autre administrateur.</div>
+              }
+          </div>
+
+          <!-- Rôles additionnels (délégations) -->
+          <div class="form-group full-width">
+            <label class="form-label">Délégation de rôle (une seule au plus)</label>
+            <div class="delegation-checkboxes">
+              @for (r of availableAdditionalRoles(); track r.publicId) {
+                <label class="tri-check-label" [class.selected]="isAdditionalRoleSelected(r.publicId)">
+                  <input type="checkbox"
+                         [checked]="isAdditionalRoleSelected(r.publicId)"
+                         [disabled]="editingOwnAccount()"
+                         (change)="toggleAdditionalRole(r.publicId)">
+                  {{ r.name }}
+                </label>
+              }
+              @if (primaryIsAdmin()) {
+                <span class="text-xs text-muted">Le rôle Administrateur ne se cumule avec aucun autre rôle.</span>
+              } @else if (availableAdditionalRoles().length === 0) {
+                <span class="text-xs text-muted">Sélectionnez d'abord un rôle principal.</span>
+              }
+            </div>
+            <div class="text-xs text-muted role-note">
+              Ce rôle étend les pouvoirs sans changer le rôle principal.
+              L'utilisateur choisit le profil sous lequel il agit (menu de son compte, en haut de l'écran) :
+              un seul profil est actif à la fois, avec ses seules permissions.
+            </div>
+          </div>
+
+          @if (!isEditing()) {
+              <div class="form-group full-width">
+                  <div class="text-sm text-muted">
+                    <span class="material-icons-round mi">mail</span> Un mot de passe provisoire sera généré et envoyé directement à l'adresse email de l'agent.
+                    Il devra le changer à sa première connexion.
+                  </div>
+              </div>
+          }
+        </div>
+        @if (formError()) {
+          <div class="modal-error" role="alert">{{ formError() }}</div>
+        }
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="fermer.emit()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="userForm.invalid || saving()" [attr.aria-busy]="saving()">
+            @if (saving()) { Enregistrement… } @else { Enregistrer }
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>

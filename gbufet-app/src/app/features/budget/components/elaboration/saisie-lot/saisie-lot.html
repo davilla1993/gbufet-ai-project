@@ -1,0 +1,257 @@
+<div class="form-view-header">
+  <button class="back-btn btn btn-ghost" (click)="demanderRetour()">← Retour à la liste</button>
+</div>
+
+<div class="saisie-container">
+
+  <!-- Header saisie -->
+  <header class="hero-header">
+    <div class="title-area">
+      <h1 class="page-title">Saisie des prévisions budgétaires</h1>
+      <p class="text-sm">Enregistrez vos lignes en lot. Validation en temps réel selon les règles DGTCP.</p>
+    </div>
+    <div class="total-badge">
+      <div class="badge-label">Total du lot (brouillon)</div>
+      <div class="badge-value font-mono">{{ formatAmount(grandTotal()) }} <span>FCFA</span></div>
+    </div>
+  </header>
+
+  @if (saveError()) {
+    <div class="duplicate-alert" role="alert"><span class="material-icons-round mi">warning</span> {{ saveError() }}</div>
+  }
+
+  <!-- Formulaire 3 colonnes -->
+  <form [formGroup]="elaborationForm" class="genius-grid" (submit)="$event.preventDefault()">
+
+    <!-- 1. Classification -->
+    <fieldset class="premium-fieldset">
+      <legend class="premium-legend">
+        <span class="legend-step" aria-hidden="true">1</span> Classification administrative
+      </legend>
+
+      <div class="control-group">
+        <label>Direction bénéficiaire <span class="req" aria-hidden="true">*</span></label>
+
+        @if (directionFixe()) {
+          <!-- Champ texte lecture seule pour REF -->
+          <input type="text" class="form-input"
+                 [value]="userDirectionName()" readonly>
+          <!-- Hidden control pour maintenir la liaison avec le Reactive Form sans warning -->
+          <input type="hidden" formControlName="directionPublicId">
+        } @else {
+          <app-search-select ariaLabel="Direction bénéficiaire" formControlName="directionPublicId" [items]="directions()" [valueFn]="directionId"
+                             [labelFn]="directionLabel" ariaLabel="Direction bénéficiaire"
+                             placeholder="Choisir la direction…" searchPlaceholder="Code ou nom…"
+                             [invalid]="!!elaborationForm.get('directionPublicId')?.touched && elaborationForm.get('directionPublicId')!.hasError('required')" />
+        }
+        @if (elaborationForm.get('directionPublicId')?.touched && elaborationForm.get('directionPublicId')?.hasError('required')) {
+          <span class="field-error" role="alert">La direction est requise</span>
+        }
+      </div>
+
+
+
+      <div class="control-group">
+        <label class="text-primary font-bold">Classification budgétaire <span class="req" aria-hidden="true">*</span></label>
+        <app-imputation-select formControlName="nomenclaturePublicId" (selectedItem)="nomChoisie.set($event)"
+                               [invalid]="!!elaborationForm.get('nomenclaturePublicId')?.touched && elaborationForm.get('nomenclaturePublicId')!.hasError('required')" />
+        @if (elaborationForm.get('nomenclaturePublicId')?.touched && elaborationForm.get('nomenclaturePublicId')?.hasError('required')) {
+          <span class="field-error" role="alert">L'imputation budgétaire est requise</span>
+        }
+      </div>
+    </fieldset>
+
+    <!-- 2. Évaluation -->
+    <fieldset class="premium-fieldset">
+      <legend class="premium-legend">
+        <span class="legend-step" aria-hidden="true">2</span> Évaluation financière
+      </legend>
+
+      <div class="control-group">
+        <label for="saisie-lot-justification">Objet et justification détaillée <span class="req" aria-hidden="true">*</span></label>
+        <textarea id="saisie-lot-justification" aria-required="true" formControlName="justification" maxlength="255"
+                  placeholder="Pourquoi cette dépense ? Quel est l'objet précis ? (min 10 car.)" rows="4"></textarea>
+        @if (elaborationForm.get('justification')?.touched) {
+          @if (elaborationForm.get('justification')?.hasError('required')) {
+            <span class="field-error" role="alert">La justification est obligatoire</span>
+          } @else if (elaborationForm.get('justification')?.hasError('minlength')) {
+            <span class="field-error" role="alert">Minimum 10 caractères</span>
+          }
+        }
+      </div>
+
+      <div class="control-group bg-gray-50">
+        <label>Répartition par trimestre <span class="req" aria-hidden="true">*</span> <span class="text-xs text-muted">(Cochez les trimestres concernés)</span></label>
+        <div class="montants-grid">
+          @for (t of trimestres(); track t.publicId) {
+            <div class="form-group trimestre-card" [class.selected]="isFormTrimestreSelected(t.publicId!)">
+              <div class="trimestre-head">
+                <input type="checkbox"
+                       [id]="'chk-' + t.publicId"
+                       [checked]="isFormTrimestreSelected(t.publicId!)"
+                       (change)="toggleFormTrimestre(t.publicId!)"
+                       class="trimestre-check">
+                <label [for]="'chk-' + t.publicId" class="trimestre-label">{{ t.libelle }}</label>
+              </div>
+
+              @if (isFormTrimestreSelected(t.publicId!) && elaborationForm.get('quantites')?.get(t.publicId!)) {
+                <div class="trimestre-saisie" [formGroup]="elaborationForm">
+                  <div formGroupName="quantites" class="saisie-quantite">
+                    <label class="form-label montant-label">Quantité</label>
+                    <input type="number" class="form-input input-compact" [formControlName]="t.publicId!" min="1" placeholder="Ex: 1">
+                  </div>
+                  <div formGroupName="prixUnitaires">
+                    <label class="form-label montant-label">Prix unitaire (FCFA)</label>
+                    <input type="text" appMontant class="form-input input-compact font-mono" [formControlName]="t.publicId!" placeholder="Ex : 500 000">
+                  </div>
+
+                  <div class="trimestre-montant">
+                    <span class="text-primary text-xs">Montant:</span>
+                    <span class="text-primary">{{ formatAmount(montantLigne(elaborationForm.get('quantites')?.get(t.publicId!)?.value, elaborationForm.get('prixUnitaires')?.get(t.publicId!)?.value)) }} FCFA</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="total-eval-box">
+          <div class="eval-label text-sm font-bold">Total prévisionnel pour cette ligne :</div>
+          <div class="eval-amount font-mono font-bold text-primary">{{ formatAmount(sumTrimestres) }} FCFA</div>
+        </div>
+
+        @if (noTrimestreError()) {
+          <div class="field-error font-bold text-danger bg-danger-light" role="alert">
+            <span class="material-icons-round mi">warning</span> Veuillez cocher au moins un trimestre et renseigner une quantité valide.
+          </div>
+        }
+      </div>
+
+      <div class="checkbox-group">
+        <input type="checkbox" formControlName="isHorsBudget" id="horsBudgetChk">
+        <label for="horsBudgetChk">Ligne avec couverture "HORS BUDGET"</label>
+      </div>
+    </fieldset>
+
+    <div class="form-actions">
+      <button type="button" class="btn-add-massive" [disabled]="elaborationForm.invalid" (click)="addToSession()">
+        <span class="material-icons-round mi" aria-hidden="true">add</span> Ajouter au lot
+      </button>
+      @if (champsManquants.length) {
+        <p class="champs-manquants" role="status">Champs obligatoires manquants : {{ champsManquants.join(', ') }}</p>
+      }
+    </div>
+
+  </form>
+
+  <!-- Liste des prévisions -->
+  <div class="basket-module">
+    <div class="basket-toolbar">
+      <h2 class="font-bold flex items-center gap-2">
+        <span><span class="material-icons-round mi">assignment</span></span> Lot de prévisions
+        <span class="count text-xs">{{ sessionLines().length }}</span>
+      </h2>
+      <button class="btn-clear text-danger"
+              [disabled]="sessionLines().length === 0"
+              (click)="clearSession()">
+        Vider le lot
+      </button>
+    </div>
+
+    @if (sessionLines().length === 0) {
+      <div class="basket-empty">
+        <div><span class="material-icons-round mi">inbox</span></div>
+        <div class="font-medium">Le lot est vide. Utilisez le formulaire ci-dessus pour préparer vos lignes.</div>
+      </div>
+    } @else {
+      <div class="basket-scroll">
+        <table class="huge-table">
+          <thead>
+            <tr>
+              <th class="col-num">#</th>
+              <th class="col-imputation">Imputation Budgétaire</th>
+              <th class="col-trim">Trim.</th>
+              <th class="col-objet">Objet / justification</th>
+              <th class="text-right">Évaluation</th>
+              <th class="text-right">Montant total</th>
+              <th class="text-center col-bouton">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (line of sessionLines(); track $index; let i = $index) {
+              <tr>
+                <td class="font-bold text-xs">{{ i + 1 }}</td>
+                <td class="cell-nom">
+                  <div class="nom-code font-bold text-primary">{{ line.nomenclature?.code }}</div>
+                  <div class="nom-desc text-xs truncate">{{ line.nomenclature?.libelle }}</div>
+                  <div class="flex gap-2">
+                    <span class="dir-chip text-primary">{{ line.direction?.code }}</span>
+                    @if (line.isHorsBudget) { <span class="badge-warning">H.B</span> }
+                  </div>
+                </td>
+                <td class="cell-tri">
+                  @if (line.trimestres && line.trimestres.length > 0) {
+                    @for (t of line.trimestres; track t.publicId) {
+                      <span class="tri-badge text-xs">{{ t.libelle }}</span>
+                    }
+                  } @else {
+                    <span class="tri-badge text-xs">—</span>
+                  }
+                </td>
+                <td class="cell-justif italic text-sm">{{ line.justification }}</td>
+                <td class="cell-math font-mono text-xs">
+                  <span class="font-bold">{{ line.quantite }}</span> × {{ formatAmount(line.prixUnitaire || 0) }}
+                </td>
+                <td class="cell-amount text-primary font-bold font-mono">{{ formatAmount(line.montantPrevisionnel || 0) }}</td>
+                <td class="cell-action text-center">
+                  <button class="btn-del" (click)="removeFromSession(i)" title="Retirer"><span class="material-icons-round mi">close</span></button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="basket-footer">
+        <button class="btn-submit-all" [disabled]="formSaving()" (click)="openConfirmModal()">
+          @if (formSaving()) {
+            <span><span class="material-icons-round mi">sync</span></span> Enregistrement en cours…
+          } @else {
+            <span class="text-lg"><span class="material-icons-round mi">save</span></span> Enregistrer les {{ sessionLines().length }} lignes
+          }
+        </button>
+      </div>
+    }
+  </div>
+
+</div>
+
+<!-- Modal de confirmation sauvegarde -->
+@if (showConfirmModal()) {
+  <dialog appModale class="confirm-dialog confirm-dialog-etroit" (fermer)="cancelConfirmModal()" role="alertdialog" [fermableParFond]="true">
+    <div class="confirm-header">
+      <div class="confirm-icon confirm-icon-centre"><span class="material-icons-round mi">save</span></div>
+      <h2 class="confirm-title font-bold">Confirmer l'enregistrement</h2>
+      <p class="confirm-subtitle text-sm">Voulez-vous sauvegarder les <strong>{{ sessionLines().length }}</strong> lignes de prévisions dans votre brouillon ?</p>
+    </div>
+
+    <div class="modal-footer confirm-footer">
+      <button class="btn btn-ghost" (click)="cancelConfirmModal()">Non, annuler</button>
+      <button class="btn btn-primary" (click)="saveAll()">Oui, enregistrer</button>
+    </div>
+  </dialog>
+}
+
+@if (showQuitterConfirm()) {
+  <dialog appModale class="confirm-dialog confirm-dialog-etroit" (fermer)="annulerQuitter()" role="alertdialog" [fermableParFond]="true">
+    <div class="confirm-header">
+      <div class="confirm-icon confirm-icon-centre"><span class="material-icons-round mi">warning</span></div>
+      <h2 id="quitter-lot-titre" class="confirm-title font-bold">Quitter sans enregistrer ?</h2>
+      <p class="confirm-subtitle text-sm">Le lot contient <strong>{{ sessionLines().length }}</strong> ligne(s) non enregistrée(s). Elles seront perdues.</p>
+    </div>
+
+    <div class="modal-footer confirm-footer">
+      <button class="btn btn-ghost" (click)="annulerQuitter()">Continuer la saisie</button>
+      <button class="btn btn-danger" (click)="confirmerQuitter()">Quitter sans enregistrer</button>
+    </div>
+  </dialog>
+}

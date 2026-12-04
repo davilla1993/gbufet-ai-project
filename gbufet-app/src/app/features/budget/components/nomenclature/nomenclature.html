@@ -1,0 +1,234 @@
+@let canWrite = ecran.canWrite();
+
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Nomenclature budgétaire</h1>
+    <div class="page-sub">Classification hiérarchique des dépenses par article et paragraphe (Article > Paragraphe > Ligne).</div>
+  </div>
+  <div class="page-actions">
+    <select class="form-input exercice-select" [ngModel]="ecran.selectedVersionId()" (ngModelChange)="ecran.choisirVersion($event)">
+      @for (v of ecran.versions(); track v.publicId) {
+        <option [value]="v.publicId">{{ v.code }} — {{ v.libelle }} ({{ v.statut }})</option>
+      }
+    </select>
+    <button class="btn btn-outline" (click)="ecran.openVersionModal()">
+       <span class="material-icons-round icon-18">history</span> Versions
+    </button>
+    @if (canWrite) {
+      <button class="btn btn-primary" (click)="ecran.ouvrirElement(undefined, undefined, 1)">
+        <span class="material-icons-round mi" aria-hidden="true">add</span> Nouvel article
+      </button>
+    }
+  </div>
+</div>
+
+<div>
+
+  @if (ecran.loading()) {
+    <div class="card nomenclature-chargement">
+      Chargement de la nomenclature…
+    </div>
+  } @else if (ecran.articles().length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon"><span class="material-icons-round mi">folder_open</span></div>
+      <h3>Aucune nomenclature définie</h3>
+      @if (canWrite) {
+        <p>Commencez par créer un premier article budgétaire.</p>
+        <button class="btn btn-primary" (click)="ecran.ouvrirElement(undefined, undefined, 1)">Créer un article</button>
+      }
+    </div>
+  } @else {
+    @for (article of ecran.articles(); track article.publicId) {
+      <div class="nomenclature-group card">
+
+        <!-- ── NIVEAU 1 : ARTICLE ── -->
+        <div class="tree-row level-1" (click)="toggle(article.publicId!)">
+          <span class="tree-toggle">{{ isExpanded(article.publicId!) ? '▾' : '▸' }}</span>
+          <span class="tree-code">{{ article.code }}</span>
+          <span class="tree-label">{{ article.libelle }}</span>
+          <span class="tree-count">{{ ecran.getChildren(article.publicId!).length }} paragraphe(s)</span>
+          @if (canWrite) {
+            <div class="tree-actions" (click)="$event.stopPropagation()">
+              <button class="btn btn-outline btn-sm" (click)="ecran.ouvrirElement(undefined, article.publicId, 2)" title="Ajouter un paragraphe">
+                + Paragraphe
+              </button>
+              <button class="btn btn-ghost btn-sm" (click)="ecran.ouvrirElement(article)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+            </div>
+          }
+        </div>
+
+        <!-- ── NIVEAU 2 : PARAGRAPHES (déroulés si article ouvert) ── -->
+        @if (isExpanded(article.publicId!)) {
+          @let paragraphes = ecran.getChildren(article.publicId!);
+          @if (paragraphes.length === 0) {
+            <div class="tree-empty">Aucun paragraphe
+              @if (canWrite) {
+                —
+                <button class="btn btn-ghost btn-sm" (click)="ecran.ouvrirElement(undefined, article.publicId, 2)"><span class="material-icons-round mi" aria-hidden="true">add</span> Ajouter un paragraphe</button>
+              }
+            </div>
+          } @else {
+            @for (paragraphe of paragraphes; track paragraphe.publicId) {
+              <div class="tree-article-block">
+
+                <div class="tree-row level-2" (click)="toggle(paragraphe.publicId!)">
+                  <span class="tree-toggle">{{ isExpanded(paragraphe.publicId!) ? '▾' : '▸' }}</span>
+                  <span class="tree-code">{{ paragraphe.code }}</span>
+                  <span class="tree-label">{{ paragraphe.libelle }}</span>
+                  <span class="tree-count">{{ ecran.getChildren(paragraphe.publicId!).length }} ligne(s) budgétaire(s)</span>
+                  @if (canWrite) {
+                    <div class="tree-actions" (click)="$event.stopPropagation()">
+                      <button class="btn btn-outline btn-sm" (click)="ecran.ouvrirElement(undefined, paragraphe.publicId, 3)" title="Ajouter une ligne">
+                        + Ligne
+                      </button>
+                      <button class="btn btn-ghost btn-sm" (click)="ecran.ouvrirElement(paragraphe)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                    </div>
+                  }
+                </div>
+
+                <!-- ── NIVEAU 3 : LIGNES (déroulées si paragraphe ouvert) ── -->
+                @if (isExpanded(paragraphe.publicId!)) {
+                  @let lignesN = ecran.getChildren(paragraphe.publicId!);
+                  @if (lignesN.length === 0) {
+                    <div class="tree-empty tree-empty-3">Aucune ligne
+                      @if (canWrite) {
+                        —
+                        <button class="btn btn-ghost btn-sm" (click)="ecran.ouvrirElement(undefined, paragraphe.publicId, 3)"><span class="material-icons-round mi" aria-hidden="true">add</span> Ajouter une ligne</button>
+                      }
+                    </div>
+                  } @else {
+                    @for (l of lignesN; track l.publicId) {
+                      <div class="tree-row level-3">
+                        <span class="tree-toggle tree-toggle-vide">▸</span>
+                        <span class="tree-code">{{ l.code }}</span>
+                        <span class="tree-label">{{ l.libelle }}</span>
+                        <span class="tree-count"></span>
+                        @if (canWrite) {
+                          <div class="tree-actions">
+                            <button class="btn btn-outline btn-sm" (click)="ecran.ouvrirElement(undefined, paragraphe.publicId, 3)" title="Ajouter une autre ligne">
+                              + Ligne
+                            </button>
+                            <button class="btn btn-ghost btn-sm" (click)="ecran.ouvrirElement(l)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  }
+                }
+
+              </div>
+            }
+          }
+        }
+
+      </div>
+    }
+  }
+</div>
+
+@if (ecran.elementEnSaisie(); as saisie) {
+  <app-nomenclature-element-form
+    [element]="saisie.element"
+    [niveau]="saisie.niveau"
+    [parentPublicId]="saisie.parentPublicId"
+    [versionPublicId]="ecran.selectedVersionId()"
+    [parent]="ecran.parentDe(saisie.parentPublicId)"
+    [saveError]="ecran.saveError()"
+    (enregistrer)="ecran.enregistrerElement($event)"
+    (annuler)="ecran.fermerElement()" />
+}
+
+<!-- ── MODALE GESTION DES VERSIONS ── -->
+@if (ecran.isVersionModalOpen()) {
+  <dialog appModale class="modal-dialog modal-versions" (fermer)="ecran.closeVersionModal()" role="alertdialog" [fermableParFond]="true">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">Versions de la nomenclature</h3>
+        <button class="btn btn-ghost" (click)="ecran.closeVersionModal()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        
+        <div class="versions-toolbar">
+          <div class="text-muted text-sm">Gérez les différentes versions et leur état d'activation.</div>
+          @if (canWrite) {
+            <button class="btn btn-primary btn-sm" (click)="ecran.ouvrirFormulaireVersion()">
+              <span class="material-icons-round">add</span> Nouvelle version
+            </button>
+          }
+        </div>
+
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Libellé</th>
+                <th>Éléments</th>
+                <th>Statut</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (v of ecran.versions(); track v.publicId) {
+                <tr>
+                  <td class="font-mono">{{ v.code }}</td>
+                  <td>{{ v.libelle }}</td>
+                  <td>{{ v.nombreElements }}</td>
+                  <td>
+                    <span class="badge" 
+                      [class.badge-success]="v.statut === 'ACTIVE'"
+                      [class.badge-info]="v.statut === 'BROUILLON'"
+                      [class.badge-secondary]="v.statut === 'ARCHIVEE'">
+                      {{ v.statut }}
+                    </span>
+                  </td>
+                  <td class="text-right">
+                    @if (canWrite) {
+                      <div class="versions-actions">
+                        @if (v.statut !== 'ACTIVE') {
+                          <button class="btn btn-outline btn-sm" (click)="ecran.activateVersion(v)" title="Activer cette version">
+                            <span class="material-icons-round">check_circle</span>
+                          </button>
+                        }
+                        <button class="btn btn-ghost btn-sm" (click)="ecran.ouvrirFormulaireVersion(v)" title="Dupliquer cette version">
+                          <span class="material-icons-round">content_copy</span>
+                        </button>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </dialog>
+}
+
+<!-- ── MODALE CRÉATION/DUPLICATION VERSION ── -->
+@if (ecran.isVersionFormOpen()) {
+  <app-nomenclature-version-form
+    [source]="ecran.versionToDuplicate()"
+    (enregistrer)="ecran.saveVersion($event)"
+    (annuler)="ecran.fermerFormulaireVersion()" />
+}
+
+<!-- ── MODALE CONFIRMATION ACTIVATION ── -->
+@if (ecran.versionAActiver()) {
+  <dialog appModale class="modal-dialog modal-dialog-sm" (fermer)="ecran.annulerActivation()" role="alertdialog" [fermableParFond]="true">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">Activer la version</h3>
+        <button class="btn btn-ghost btn-close" (click)="ecran.annulerActivation()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <p class="confirm-text">{{ ecran.texteConfirmationActivation() }}</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="ecran.annulerActivation()">Annuler</button>
+        <button class="btn btn-primary" (click)="ecran.confirmerActivation()">Activer la version</button>
+      </div>
+    </div>
+  </dialog>
+}

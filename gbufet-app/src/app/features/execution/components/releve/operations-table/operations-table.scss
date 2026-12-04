@@ -1,0 +1,34 @@
+@use '../releve-common';
+
+/* Checkbox size adjustments */
+.chk-col { width: 44px; text-align: center; }
+.checkbox-custom {
+  width: 16px; height: 16px; cursor: pointer;
+  accent-color: var(--primary);
+}
+
+/* Actions list */
+.action-cell {
+  display: flex; gap: 8px; justify-content: flex-end;
+}
+
+/* Colonnes et cellules */
+.col-statut { text-align: center; width: 130px; }
+.col-montant { width: 110px; }
+.col-actions { width: 140px; }
+.tiret-non-selectionnable { font-size: 12px; }
+.montant-absent { opacity: 0.3; }
+.motif-rejet { margin-top: 4px; color: var(--danger); font-size: 12px; font-weight: 600; }
+
+
+/* Pagination sous le tableau */
+.pagination-bas {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-top: 24px; padding: 16px 20px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Débit autorisé en dépassement du solde par le TGE */
+.badge-depassement { margin-left: 6px; font-size: 12px; white-space: nowrap; vertical-align: middle; }
+
+.aide-rejet { margin: 0 0 8px; }

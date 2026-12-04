@@ -1,0 +1,80 @@
+@use '../users-common';
+
+/* Form grid with 2 columns */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.form-input.ng-invalid.ng-touched {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+}
+
+// ── Email : partie locale saisie, domaine du Trésor public affiché à droite
+.email-saisie {
+  display: flex;
+  align-items: stretch;
+
+  .form-input {
+    flex: 1;
+    min-width: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+  }
+}
+
+.email-domaine {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--border-strong);
+  border-left: none;
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  background: var(--bg-app);
+  color: var(--text-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+// ── Checkboxes rôles additionnels ─────────────────────────────────────────────
+.delegation-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.tri-check-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border: 2px solid var(--border);
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+  color: var(--text-muted);
+  background: #fff;
+
+  input[type="checkbox"] { display: none; }
+
+  &:hover {
+    border-color: #3b82f6;
+    color: #3b82f6;
+    background: rgba(59, 130, 246, 0.04);
+  }
+
+  &.selected {
+    border-color: #3b82f6;
+    background: #3b82f6;
+    color: #fff;
+  }
+}
+
+.champ-verrouille { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.role-note { margin-top: 6px; }

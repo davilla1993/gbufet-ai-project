@@ -1,0 +1,58 @@
+@if (droits().canSubmit || droits().canTransmit) {
+  <div class="action-bar">
+    <div class="action-bar-info" aria-live="polite">
+      @if (selectedCount() > 0) {
+        <span class="selection-info">{{ selectedCount() }} ligne(s) sélectionnée(s) — {{ formatAmount(totalMontant()) }} FCFA</span>
+      } @else {
+        <span class="selection-hint">
+          @if (droits().canTransmit) { Cochez les saisies (D1) à soumettre à l'OD } @else { Cochez les brouillons (D0) de la direction à soumettre pour étude }
+        </span>
+      }
+      @if (submitTargetCode() === 'D2' && montantNulSelectionne()) {
+        <p class="selection-alerte" role="alert">
+          <span class="material-icons-round mi" aria-hidden="true">block</span>
+          Soumission impossible : une ou plusieurs lignes sélectionnées ont un montant nul.
+        </p>
+      }
+    </div>
+    <div class="action-bar-actions">
+      <button class="btn btn-primary btn-sm"
+              [disabled]="selectedCount() === 0 || submitting() || (submitTargetCode() === 'D2' && montantNulSelectionne())"
+              (click)="submit.emit()">
+        @if (submitting()) { <span class="spinner" aria-hidden="true"></span> } @else { <span class="material-icons-round mi" aria-hidden="true">check</span> }
+        @if (submitTargetCode() === 'D2') { Soumettre à l'OD ({{ selectedCount() }}) } @else { Soumettre ({{ selectedCount() }}) }
+      </button>
+    </div>
+  </div>
+}
+
+@if (droits().canValidate || droits().canAdopt) {
+  <div class="action-bar">
+    <div class="action-bar-info" aria-live="polite">
+      @if (selectedCount() > 0) {
+        <span class="selection-info">{{ selectedCount() }} ligne(s) sélectionnée(s) — {{ formatAmount(totalMontant()) }} FCFA</span>
+      } @else {
+        <span class="selection-hint">
+          @if (droits().canValidate && !droits().canAdopt) {
+            Consultez les saisies (D1) ou cochez les propositions validées (D2) pour agir
+          } @else {
+            Sélectionnez des lignes pour agir
+          }
+        </span>
+      }
+      @if (selectedCount() > 1) {
+        <span class="selection-note">Le rejet se fait ligne par ligne, avec un motif.</span>
+      }
+    </div>
+    <div class="action-bar-actions">
+      <button class="btn btn-danger btn-sm" [disabled]="!canReject() || rejecting()" (click)="reject.emit()">
+        @if (rejecting()) { <span class="spinner" aria-hidden="true"></span> } @else { <span class="material-icons-round mi" aria-hidden="true">close</span> }
+        Rejeter
+      </button>
+      <button class="btn btn-primary btn-sm" [disabled]="!canValidateAction() || validating()" (click)="validate.emit()">
+        @if (validating()) { <span class="spinner" aria-hidden="true"></span> } @else { <span class="material-icons-round mi" aria-hidden="true">check</span> }
+        @if (droits().canAdopt) { Adopter ({{ selectedCount() }}) } @else { Valider ({{ selectedCount() }}) }
+      </button>
+    </div>
+  </div>
+}

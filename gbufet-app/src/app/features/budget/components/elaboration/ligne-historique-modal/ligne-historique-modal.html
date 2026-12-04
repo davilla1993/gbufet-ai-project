@@ -1,0 +1,72 @@
+<dialog appModale class="modal-dialog modal-wide" (fermer)="closed.emit()" role="dialog" aria-labelledby="historique-titre" [fermableParFond]="true">
+  <div class="card">
+
+    <div class="modal-header">
+      <div class="modal-icon bg-info-light"><span class="material-icons-round mi" aria-hidden="true">history</span></div>
+      <div>
+        <h3 class="modal-title" id="historique-titre">Historique de la ligne</h3>
+        <p class="modal-sub">
+          <span class="font-mono font-bold">{{ ligne().nomenclature.code }}</span>
+          — {{ ligne().nomActivite || ligne().nomenclature.libelle }} ({{ ligne().direction.code }})
+        </p>
+      </div>
+      <button class="btn-close-modal" (click)="closed.emit()" aria-label="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+
+    <div class="modal-body">
+      @if (chargement()) {
+        <p class="text-muted">Chargement…</p>
+      } @else if (erreur()) {
+        <p class="text-danger">Impossible de charger l'historique de cette ligne.</p>
+      } @else if (entrees().length === 0) {
+        <p class="text-muted">Aucune action enregistrée pour cette ligne.</p>
+      } @else {
+        <ol class="journal">
+          @for (e of entrees(); track $index) {
+            <li class="journal-entree" [ngClass]="'point-' + statutBadgeClass(e.entree.statutApres)">
+              <div class="journal-tete">
+                <span class="journal-action">{{ e.entree.actionLibelle }}</span>
+                <span class="badge" [ngClass]="statutBadgeClass(e.entree.statutApres)">{{ e.entree.statutApresLibelle }}</span>
+              </div>
+              <div class="journal-meta">
+                {{ e.entree.date | date:'dd/MM/yyyy HH:mm' }} — {{ e.entree.auteurNom }}
+                @if (e.entree.auteurRoleLibelle) { <span class="journal-role">({{ e.entree.auteurRoleLibelle }})</span> }
+              </div>
+
+              @if (e.valeurs.length > 0) {
+                <dl class="journal-valeurs">
+                  @for (v of e.valeurs; track v.libelle) {
+                    <div class="journal-valeur">
+                      <dt>{{ v.libelle }}</dt>
+                      <dd>
+                        @if (v.avant !== undefined) {
+                          <span class="valeur-avant">{{ v.avant }}</span>
+                          <span class="material-icons-round fleche" aria-label="devient">arrow_forward</span>
+                          <span class="valeur-apres">{{ v.valeur }}</span>
+                        } @else {
+                          {{ v.valeur }}
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              }
+
+              @if (e.entree.motif) {
+                <div class="journal-motif">
+                  <span class="material-icons-round mi" aria-hidden="true">block</span>
+                  Motif : {{ e.entree.motif }}
+                </div>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outline" (click)="closed.emit()">Fermer</button>
+    </div>
+
+  </div>
+</dialog>

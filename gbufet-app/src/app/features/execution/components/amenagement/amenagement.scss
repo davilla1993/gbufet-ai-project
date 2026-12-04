@@ -1,0 +1,46 @@
+@use 'amenagement-common';
+
+/* ── En-tête de page ── */
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 20px; gap: 16px;
+}
+.page-title { font-size: 24px; font-weight: 700; color: var(--text-main); margin: 0; letter-spacing: -0.02em; }
+.page-sub   { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+.page-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.exercice-select {
+  background: transparent; border: none; font-size: 13.5px; font-weight: 600;
+  color: var(--text-main); padding: 6px 8px; cursor: pointer; outline: none; max-width: 320px;
+}
+
+/* ── Onglets ── */
+.tabs-container {
+  display: flex; gap: 0; border-bottom: 2px solid var(--border); margin-bottom: 0;
+}
+.tab-btn {
+  padding: 10px 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted); background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px;
+  cursor: pointer; transition: color 0.15s, border-color 0.15s;
+  &:hover { color: var(--primary); }
+  &.active { color: var(--primary); border-bottom-color: var(--primary); }
+}
+.tab-btn-validation {
+  &.active { color: #b45309; border-bottom-color: #b45309; }
+  &:hover { color: #b45309; }
+}
+
+/* ══ Impression ══ */
+.print-only { display: none; }
+
+@media print {
+  .no-print, .page-header, .tabs-container, .alert, .page-actions { display: none !important; }
+  .print-only { display: block !important; }
+  body { background: white !important; }
+  
+  .print-table {
+    width: 100%; border-collapse: collapse; margin-top: 20px;
+    th, td { border: 1px solid #ddd; padding: 10px; font-size: 12px; text-align: left; }
+    th { background: #f5f5f5 !important; -webkit-print-color-adjust: exact; }
+  }
+}

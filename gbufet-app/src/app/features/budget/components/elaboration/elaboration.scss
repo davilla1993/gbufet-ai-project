@@ -1,0 +1,144 @@
+@use 'elaboration-common';
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  margin-bottom: 24px;
+}
+
+/* Badges */
+
+/* Tabs */
+.tabs-container {
+    display: flex;
+    gap: 24px;
+    margin-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+}
+
+.tab-btn {
+    background: none;
+    border: none;
+    padding: 12px 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    transition: all 0.3s ease;
+
+    &::after {
+        content: '';
+        position: absolute;
+        bottom: -1px;
+        left: 0;
+        width: 0;
+        height: 3px;
+        background: var(--primary);
+        border-radius: 999px;
+        transition: all 0.3s ease;
+    }
+
+    &.active {
+        color: var(--primary);
+        &::after { width: 100%; }
+    }
+}
+
+/* Modal */
+
+/* Bouton fermeture modal */
+
+/* Header modal détail */
+
+/* ══════════════════════════════════════════════════════════
+   NOUVEAUX STYLES — PAGE UNIFIÉE
+   ══════════════════════════════════════════════════════════ */
+
+/* ── TGE notice ── */
+.tge-notice {
+  background: var(--info-bg); color: #1d4ed8; border: 1px solid var(--info-border);
+  border-radius: var(--radius-md); padding: 10px 16px;
+  font-size: 13px; margin-bottom: 20px;
+}
+
+/* ── Badges statut ── */
+
+/* ── Modaux — extensions ── */
+
+/* ── Résumé confirmation ── */
+.confirm-summary { font-size: 13px; margin-bottom: 12px; }
+.confirm-count   { font-size: 18px; font-weight: 800; color: var(--primary); }
+.confirm-breakdown { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.breakdown-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 5px 8px; background: var(--bg-app); border-radius: 4px; font-size: 13px;
+}
+.breakdown-dir { flex: 1; color: var(--text-muted); }
+.breakdown-cnt { font-weight: 600; color: var(--primary); }
+.confirm-warning {
+  font-size: 12px; color: #92400e; background: var(--warning-bg);
+  border: 1px solid #fcd34d; border-radius: 6px; padding: 8px 12px; margin: 0;
+}
+
+/* ── Rejet ── */
+.reject-target {
+  display: flex; gap: 12px; align-items: center;
+  padding: 10px 14px; background: var(--bg-subtle);
+  border-radius: 6px; margin-bottom: 8px; flex-wrap: wrap; font-size: 13px;
+}
+
+/* ── Suppression ── */
+.delete-summary {
+  background: var(--danger-bg); border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md); padding: 16px; text-align: center;
+}
+.delete-code    { font-family: var(--font-num); font-variant-numeric: tabular-nums; font-size: 18px; font-weight: 900; color: var(--primary); margin-bottom: 4px; }
+.delete-libelle { font-size: 14px; font-weight: 600; color: var(--text-main); margin-bottom: 8px; }
+.delete-amount  { font-size: 16px; font-weight: 800; color: var(--danger); font-family: var(--font-num); font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.delete-dir     { font-size: 12px; color: var(--text-muted); }
+
+/* ── Édition ── */
+
+
+/* ── Bandeau « saisies fermées » ── */
+.alert.alert-saisies-fermees {
+  display: flex; align-items: center; gap: 8px; margin: 16px 0 0; padding: 10px 14px;
+  background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md); font-weight: 500;
+}
+
+/* ── Récapitulatif de la saisie ── */
+.header-info.recap-header {
+  margin-bottom: 12px; padding: 12px 16px; border-radius: var(--radius-md);
+  background: var(--bg-surface); border: 1px solid var(--border);
+}
+.recap-title { display: flex; align-items: center; gap: 10px; }
+.recap-icon  { font-size: 1.2rem; }
+.recap-label { font-weight: 600; color: var(--text-main); }
+
+/* ── Barre de recherche et impression du tableau ── */
+.search-bar-container.table-toolbar {
+  padding: 1rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 8px;
+  /* La recherche à gauche, les boutons regroupés à droite */
+  > .search-input { margin-right: auto; }
+}
+.form-input.search-input {
+  max-width: 300px; border: 1px solid var(--border-strong); border-radius: 0.5rem;
+  padding: 0.5rem 1rem; outline: none; transition: border-color 0.2s;
+  background-color: #ffffff;
+
+  &:focus { border-color: var(--primary); }
+}
+.btn.btn-print { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.material-icons-round.icon-18 { font-size: 18px; }
+
+/* ── Fenêtres de confirmation, rejet et fermeture des saisies ── */
+.truncate.breakdown-libelle { max-width: 200px; }
+.truncate.reject-libelle    { max-width: 150px; }
+.motif-rejet-group { margin-top: 16px; }
+.confirm-fermeture-text { color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }

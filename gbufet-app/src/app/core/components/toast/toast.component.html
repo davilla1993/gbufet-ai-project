@@ -1,0 +1,14 @@
+<div class="toast-container">
+  @for (toast of toastService.toasts(); track toast.id) {
+    <div class="toast toast-{{ toast.type }}">
+      <span class="toast-icon">
+        @if (toast.type === 'error')   { <span class="material-icons-round mi">block</span> }
+        @if (toast.type === 'warning') { <span class="material-icons-round mi">warning</span> }
+        @if (toast.type === 'success') { <span class="material-icons-round mi">check_circle</span> }
+        @if (toast.type === 'info')    { <span class="material-icons-round mi">info</span> }
+      </span>
+      <span class="toast-message">{{ toast.message }}</span>
+      <button class="toast-close" (click)="toastService.dismiss(toast.id)"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+</div>

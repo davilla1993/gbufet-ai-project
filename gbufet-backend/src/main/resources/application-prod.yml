@@ -1,0 +1,166 @@
+# Profil de production : SPRING_PROFILES_ACTIVE=prod (variable d'environnement).
+# Aucun secret ici : tous viennent des variables d'environnement (modèle : deploy/.env.example).
+# Les secrets n'ont pas de valeur par défaut : s'il en manque un, le serveur refuse de démarrer.
+server:
+  port: 8082
+  # Application publiée sous https://appli.tresorpublic.gouv.tg/sygefe/ : écran, API (/sygefe/api)
+  # et actuator (/sygefe/actuator) partagent ce préfixe. Le proxy central transmet le chemin complet.
+  servlet:
+    context-path: ${APP_CONTEXT_PATH:/sygefe}
+  # Adresse du client (audit, limiteur de connexion) : Tomcat ne lit X-Forwarded-For que s'il est posé
+  # par un reverse-proxy de confiance. Le défaut de Spring fait confiance à tous les réseaux privés,
+  # c'est-à-dire aux postes des agents : liste restreinte à la machine locale (nginx sur le même serveur).
+  # Proxy sur une autre machine : TRUSTED_PROXIES=<IP du proxy>/32 (liste CIDR séparée par des virgules).
+  forward-headers-strategy: native
+  tomcat:
+    remoteip:
+      internal-proxies: ${TRUSTED_PROXIES:127.0.0.1/32, ::1/128}
+spring:
+  application:
+    name: gbufet-backend
+
+  # Envois de fichiers (pièces justificatives) : plafond technique, un peu au-dessus de la limite
+  # métier (app.pieces.taille-max), contrôlée avec un message précis par l'application.
+  servlet:
+    multipart:
+      max-file-size: 6MB
+      max-request-size: 7MB
+
+  # Database Configuration
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+  # JPA Configuration
+  jpa:
+    hibernate:
+      ddl-auto: ${HIBERNATE_DDL_AUTO:update}
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        # Relations de plusieurs entités chargées par paquets (IN (…)) et non une requête par ligne (N+1)
+        default_batch_fetch_size: 100
+  # Aucune donnée créée au démarrage : base neuve initialisée par docs/scripts/init.sql.
+
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_SMTP_AUTH:false}
+          starttls:
+            enable: ${MAIL_SMTP_STARTTLS:false}
+
+  # Enregistrement auprès du serveur Spring Boot Admin (monitoring)
+  boot:
+    admin:
+      client:
+        # SBA_CLIENT_ENABLED=false pour couper complètement l'enregistrement.
+        enabled: ${SBA_CLIENT_ENABLED:true}
+        url: ${SBA_SERVER_URL:http://localhost:8090}
+        username: ${SBA_ADMIN_USER:admin}
+        password: ${SBA_ADMIN_PASSWORD}
+        instance:
+          # SBA détecte sinon le hostname machine : on force explicitement l'URL
+          # par laquelle SBA doit nous appeler.
+          service-base-url: ${SBA_CLIENT_SERVICE_URL:http://localhost:${server.port}}
+          metadata:
+            user.name: ${app.actuator.username}
+            user.password: ${app.actuator.password}
+
+
+app:
+  jwt:
+    # Au moins 64 caractères (vérifié au démarrage). Générer : openssl rand -base64 64
+    secret: ${JWT_SECRET}
+    # 6 h (une journée de travail), sans renouvellement : passé ce délai, l'utilisateur se reconnecte
+    # (aussi la durée du cookie).
+    expiration: ${JWT_EXPIRATION:21600000}
+  # Stockage des fichiers (adaptateur disque) ; en production, un volume persistant.
+  stockage:
+    repertoire: ${STOCKAGE_REPERTOIRE:/app/pieces}
+  # Pièces justificatives d'une liquidation.
+  pieces:
+    taille-max: ${PIECES_TAILLE_MAX:5MB}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+
+  email:
+    from: ${MAIL_FROM:noreply@tresorpublic.gouv.tg}
+    from-name: ${MAIL_FROM_NAME:SYGEFE}
+    # Adresse de l'application, donnée dans les emails (mot de passe provisoire).
+    app-url: ${APP_URL:https://appli.tresorpublic.gouv.tg/sygefe}
+
+  security:
+    # Cookie du JWT envoyé seulement en HTTPS. Sur un serveur en HTTP simple, le navigateur ne le
+    # renverrait pas et toute requête serait refusée (401) : COOKIE_SECURE=false uniquement dans ce cas.
+    cookie-secure: ${COOKIE_SECURE:true}
+    # Tentatives de connexion par couple (IP, identifiant), réussies ou non.
+    rate-limit:
+      login-capacity: ${RATE_LIMIT_LOGIN_CAPACITY:10}
+      login-duration-minutes: ${RATE_LIMIT_LOGIN_DURATION:15}
+    # Verrouillage temporaire après des mots de passe incorrects consécutifs.
+    lockout:
+      max-failed-attempts: ${LOCKOUT_MAX_FAILED_ATTEMPTS:5}
+      duration-minutes: ${LOCKOUT_DURATION_MINUTES:15}
+    otp:
+      ttl-minutes: ${OTP_TTL_MINUTES:5}
+      # Durée de vie de la session OTP : doit couvrir le code initial et les renvois.
+      session-ttl-minutes: ${OTP_SESSION_TTL_MINUTES:20}
+      max-attempts: ${OTP_MAX_ATTEMPTS:5}
+      max-resends: ${OTP_MAX_RESENDS:3}
+      resend-cooldown-seconds: ${OTP_RESEND_COOLDOWN_SECONDS:60}
+
+  # Identifiants HTTP Basic exposés sur /actuator/** (chaîne de sécurité dédiée,
+  # indépendante du JWT — voir SecurityConfig). Utilisés aussi par le serveur
+  # Spring Boot Admin pour relire les endpoints Actuator protégés.
+  actuator:
+    username: ${ACTUATOR_USERNAME:sba-client}
+    password: ${ACTUATOR_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        # Sans env : la configuration du serveur n'est pas consultable, même avec les identifiants actuator.
+        include: health,info,metrics,httpexchanges,loggers,logfile
+  endpoint:
+    # Niveaux de log consultables (Spring Boot Admin) mais non modifiables à distance.
+    loggers:
+      access: read-only
+    health:
+      show-details: when-authorized
+  health:
+    # Un hoquet SMTP ne doit pas faire passer tout le dashboard "DOWN" alors
+    # que l'appli (budget, DB, etc.) fonctionne normalement.
+    mail:
+      enabled: false
+
+logging:
+  file:
+    name: ${LOG_FILE_PATH:logs/gbufet-backend.log}
+  # Rotation : un fichier par jour (et par tranche de LOG_MAX_FILE_SIZE), compressé ;
+  # conservé LOG_MAX_HISTORY jours, LOG_TOTAL_SIZE_CAP au total (les plus anciens supprimés).
+  logback:
+    rollingpolicy:
+      max-file-size: ${LOG_MAX_FILE_SIZE:20MB}
+      max-history: ${LOG_MAX_HISTORY:90}
+      total-size-cap: ${LOG_TOTAL_SIZE_CAP:2GB}
+  level:
+    root: INFO
+    com.dgtcp.gbufet_backend: INFO
+    org.springframework.security: WARN
+    org.springframework.security.web.access.intercept.AuthorizationFilter: WARN
+    org.springframework.web: INFO
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${SQL_PARAMS_LOG_LEVEL:WARN}
+    # Le serveur SBA est optionnel : son client logue un WARN + stacktrace au 1er
+    # échec. On le masque ; SbaRegistrationLoggingConfig émet à la place un message
+    # d'une ligne. Repasser à WARN via SBA_REGISTRATION_LOG_LEVEL pour diagnostiquer.
+    de.codecentric.boot.admin.client.registration: ${SBA_REGISTRATION_LOG_LEVEL:ERROR}

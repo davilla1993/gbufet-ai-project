@@ -1,0 +1,94 @@
+// Styles partagés par les tableaux de bord (styles encapsulés par composant).
+
+.loading-state {
+  text-align: center; padding: 60px; font-size: 14px; color: var(--text-muted);
+}
+
+/* ══ KPI Cards ══════════════════════════════════════════════════════════════ */
+.kpi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px;
+  display: flex; align-items: flex-start; gap: 14px;
+  border-top: 3px solid transparent;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-blue    { border-top-color: var(--primary); }
+.kpi-green   { border-top-color: var(--success); }
+.kpi-dynamic { border-top-color: var(--taux-color, var(--warning)); }
+.kpi-purple  { border-top-color: #7c3aed; }
+
+.kpi-icon {
+  width: 48px; height: 48px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: var(--radius-sm); background: var(--primary-light);
+  color: var(--primary);
+
+  .material-icons-round { font-size: 26px; }
+}
+.kpi-body  { flex: 1; min-width: 0; }
+.kpi-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+.kpi-value { font-size: 20px; font-weight: 700; color: var(--text-main); line-height: 1.1; margin-bottom: 4px; white-space: nowrap; }
+.kpi-unit  { font-size: 0.65em; font-weight: 600; color: var(--text-muted); }
+.kpi-value.montant-negatif { color: var(--danger); }
+
+.kpi-sub   { font-size: 12px; color: var(--text-muted); }
+
+.card-header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; }
+.card-title  { font-size: 14px; font-weight: 600; color: var(--text-main); margin: 0; }
+.card-sub    { font-size: 12px; color: var(--text-muted); }
+.card-body   { padding: 20px; }
+.no-pad      { padding: 0 !important; }
+
+/* ══ Tables synthétiques ═══════════════════════════════════════════════════ */
+.tables-row {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 16px; margin-bottom: 20px;
+  &.tables-row--single { grid-template-columns: 1fr; }
+  /* Sans min-width: 0, un tableau large élargit sa colonne de grille et sort de la carte */
+  > * { min-width: 0; }
+  .card-body.no-pad { overflow-x: auto; }
+  /* Tableaux en demi-largeur : cellules plus serrées que .data-table par défaut */
+  .data-table th, .data-table td { padding-left: 10px; padding-right: 10px; }
+}
+
+.table-empty {
+  text-align: center; padding: 40px 20px; color: var(--text-muted); font-size: 13px;
+}
+
+/* ── Colonnes table ────────────────────────────────────────────────────────── */
+.td-lib { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Libellé qui prend la place restante du tableau et s'abrège (texte complet en infobulle) */
+.td-lib.td-lib-fluide { max-width: 0; width: 100%; min-width: 120px; white-space: normal; }
+.lib-2l { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ── Badges opérations ─────────────────────────────────────────────────────── */
+.badge-credit { background: var(--success-bg); color: var(--success); padding: 2px 8px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; }
+.badge-debit  { background: var(--danger-bg);  color: var(--danger);  padding: 2px 8px; border-radius: var(--radius-sm); font-size: 12px; font-weight: 600; }
+.val-credit   { color: var(--success) !important; }
+.val-debit    { color: var(--danger)  !important; }
+
+/* ── Dir badge ─────────────────────────────────────────────────────────────── */
+.dir-badge {
+  background: var(--bg-subtle); color: var(--text-muted);
+  font-size: 12px; font-weight: 600; padding: 2px 7px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+}
+
+/* ── Utilitaires ───────────────────────────────────────────────────────────── */
+
+/* ── Badges statut utilisateur ────────────────────────────────────────────── */
+.status-dot {
+  font-size: 12px; font-weight: 600;
+  padding: 2px 7px; border-radius: var(--radius-sm);
+  white-space: nowrap;
+}
+.status-active  { background: var(--success-bg); color: var(--success); }
+.status-blocked { background: var(--danger-bg);  color: var(--danger); }
+
+/* Débit autorisé en dépassement du solde par le TGE */
+.badge-depassement { margin-top: 4px; font-size: 12px; white-space: nowrap; }

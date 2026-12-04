@@ -1,0 +1,31 @@
+<div class="action-bar">
+  <div class="action-bar-info" aria-live="polite">
+    @if (selectedCount() > 0) {
+      <span class="selection-info">{{ selectedCount() }} opération(s) sélectionnée(s) —
+        crédits <strong class="val-credit">{{ formatAmount(totaux().credits) }}</strong> ·
+        débits <strong class="val-debit">{{ formatAmount(totaux().debits) }}</strong> FCFA</span>
+    } @else {
+      <span class="selection-hint">
+        @if (canValidate()) { Cochez les opérations soumises pour les valider } @else { Cochez vos brouillons pour les soumettre }
+      </span>
+    }
+    @if (canValidate() && selectedCount() > 1) {
+      <span class="selection-note">Le rejet se fait opération par opération, avec un motif.</span>
+    }
+  </div>
+  <div class="action-bar-actions">
+    @if (canSubmit()) {
+      <button class="btn btn-primary btn-sm" [disabled]="selectedCount() === 0" (click)="submit.emit()">
+        <span class="material-icons-round mi" aria-hidden="true">send</span> Soumettre au TGE ({{ selectedCount() }})
+      </button>
+    }
+    @if (canValidate()) {
+      <button class="btn btn-danger btn-sm" [disabled]="selectedCount() !== 1" (click)="reject.emit()">
+        <span class="material-icons-round mi" aria-hidden="true">close</span> Rejeter
+      </button>
+      <button class="btn btn-primary btn-sm" [disabled]="selectedCount() === 0" (click)="validate.emit()">
+        <span class="material-icons-round mi" aria-hidden="true">check</span> Valider ({{ selectedCount() }})
+      </button>
+    }
+  </div>
+</div>

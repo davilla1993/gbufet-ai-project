@@ -1,0 +1,75 @@
+<dialog appModale class="modal-dialog modal-lg" (fermer)="closed.emit()" role="alertdialog" [fermableParFond]="true">
+  <div class="card">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title font-mono">{{ liquidation().ligneCode }}</h3>
+        <p class="modal-sub">{{ liquidation().ligneLibelle }}</p>
+      </div>
+      <button class="btn-close" (click)="closed.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-grid">
+        <div class="detail-item">
+          <span class="detail-label">Référence</span>
+          <span class="detail-val font-mono font-bold">{{ liquidation().reference }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Direction</span>
+          <span class="detail-val">{{ liquidation().directionCode }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Montant</span>
+          <span class="detail-val font-mono font-bold text-primary">{{ formatAmount(liquidation().montant) }} FCFA</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Type</span>
+          <span class="detail-val">{{ liquidation().typeLiquidation === 'PRESTATION_EXTERNE' ? 'Prestation externe' : 'Dépense interne' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Prestataire / nature de la dépense</span>
+          <span class="detail-val">{{ liquidation().prestaireNom || liquidation().beneficiaire }}</span>
+        </div>
+        @if (liquidation().objet) {
+          <div class="detail-item">
+            <span class="detail-label">Objet</span>
+            <span class="detail-val">{{ liquidation().objet }}</span>
+          </div>
+        }
+        <div class="detail-item">
+          <span class="detail-label">Trimestre</span>
+          <span class="detail-val">T{{ liquidation().trimestre }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Date</span>
+          <span class="detail-val font-mono">{{ liquidation().dateLiquidation | date:'dd/MM/yyyy' }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="detail-label">Statut</span>
+          <span class="badge" [ngClass]="statutBadgeClass(liquidation().statutCode)">{{ liquidation().statutLibelle | statutLibelle: liquidation().statutCode }}</span>
+        </div>
+      </div>
+
+      <div class="detail-block detail-block-espace-large">
+        <div class="detail-label detail-label-espace-large">Pièces justificatives</div>
+        <app-pieces-lecture [liquidation]="liquidation()" />
+      </div>
+
+      @if (liquidation().observation) {
+        <div class="detail-block detail-block-espace">
+          <div class="detail-label detail-label-espace">Observation</div>
+          <div class="detail-text">{{ liquidation().observation }}</div>
+        </div>
+      }
+
+      @if (liquidation().motifRejet) {
+        <div class="detail-block detail-block-danger detail-block-espace">
+          <div class="detail-label danger-label detail-label-espace"><span class="material-icons-round mi">block</span> Motif du rejet</div>
+          <div class="detail-text danger-text">{{ liquidation().motifRejet }}</div>
+        </div>
+      }
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closed.emit()">Fermer</button>
+    </div>
+  </div>
+</dialog>

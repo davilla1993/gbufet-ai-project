@@ -1,0 +1,219 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Clôtures</h1>
+    <div class="page-sub">Ouverture et clôture des trimestres, clôture de l'exercice. Une clôture demande le visa des responsables concernés et plus aucun dossier en cours.</div>
+  </div>
+  <div class="page-actions">
+    <select class="form-input select-exercice" aria-label="Exercice"
+            (change)="choisirExercice($any($event.target).value)">
+      @for (e of exercices(); track e.publicId) {
+        <option [value]="e.publicId" [selected]="e.publicId === exerciceId()">{{ e.annee }} – {{ e.libelle }}</option>
+      }
+    </select>
+  </div>
+</div>
+
+@if (succes()) {
+  <div class="feedback-banner feedback-success" role="status">
+    <span class="material-icons-round">check_circle</span>
+    <span class="feedback-text">{{ succes() }}</span>
+    <button type="button" class="feedback-close" (click)="succes.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+  </div>
+}
+@if (erreur()) {
+  <div class="feedback-banner feedback-error" role="alert">
+    <span class="material-icons-round">error</span>
+    <span class="feedback-text">{{ erreur() }}</span>
+    <button type="button" class="feedback-close" (click)="erreur.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+  </div>
+}
+
+@if (etat(); as e) {
+
+  <!-- ══ Trimestres ══ -->
+  <div class="card bloc">
+    <div class="card-header">
+      <h2 class="card-title">Trimestres {{ e.annee }}</h2>
+      <p class="text-muted text-sm bloc-note">L'Ordonnateur Délégué ouvre les trimestres dans l'ordre. Il clôture un trimestre après le visa du Chef Division Finances et Matériel.</p>
+    </div>
+    <div class="card-body">
+      <div class="trimestres-grid">
+        @for (t of e.trimestres; track t.publicId) {
+          <div class="trimestre-card" [class.ouvert]="t.statut === 'OUVERT'" [class.inactif]="t.statut === 'INACTIF'">
+            <div class="t-header">
+              <div class="t-title">{{ t.libelle }}</div>
+              @switch (t.statut) {
+                @case ('OUVERT')  { <span class="badge badge-success">Ouvert</span> }
+                @case ('CLOTURE') { <span class="badge badge-secondary">Clôturé</span> }
+                @default          { <span class="badge badge-secondary">Jamais ouvert</span> }
+              }
+            </div>
+
+            @if (t.statut === 'OUVERT') {
+              <div class="etape">
+                <div class="etape-titre">Dossiers en cours</div>
+                @if (total(t.dossiers) === 0) {
+                  <div class="etape-ok"><span class="material-icons-round mi" aria-hidden="true">check_circle</span> Aucun</div>
+                } @else {
+                  <ul class="liste-dossiers">
+                    @for (d of decrire(t.dossiers); track d) { <li>{{ d }}</li> }
+                  </ul>
+                }
+              </div>
+              <div class="etape">
+                <div class="etape-titre">Visa du Chef Division Finances et Matériel</div>
+                @if (t.visa; as v) {
+                  <div class="etape-ok"><span class="material-icons-round mi" aria-hidden="true">verified</span> {{ v.auteurNom }}, le {{ v.date | date:'dd/MM/yyyy à HH:mm' }}</div>
+                } @else {
+                  <div class="etape-attente"><span class="material-icons-round mi" aria-hidden="true">hourglass_empty</span> En attente</div>
+                }
+              </div>
+            }
+
+            <div class="t-actions">
+              @if (t.publicId === trimestreAOuvrir() && peutGererTrimestres) {
+                <button class="btn btn-primary" (click)="ouvrirTrimestre(t)">Ouvrir le trimestre</button>
+              }
+              @if (t.statut === 'OUVERT' && peutViserBudget) {
+                @if (t.visa?.retirable) {
+                  <button class="btn btn-ghost" (click)="retirerVisaTrimestre(t)">Retirer mon visa</button>
+                } @else if (!t.visa) {
+                  <button class="btn btn-primary" [disabled]="total(t.dossiers) > 0" (click)="viserTrimestre(t)">Viser la clôture</button>
+                }
+              }
+              @if (t.statut === 'OUVERT' && peutGererTrimestres) {
+                <button class="btn btn-danger" [disabled]="t.blocages.length > 0" (click)="cloturerTrimestre(t)">Clôturer le trimestre</button>
+              }
+              @if (t.statut === 'CLOTURE') {
+                <span class="text-muted text-sm">Clôturé définitivement</span>
+              }
+            </div>
+          </div>
+        }
+        @if (e.trimestres.length === 0) {
+          <div class="text-muted">Aucun trimestre pour cet exercice.</div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ Exercice ══ -->
+  <div class="card bloc">
+    <div class="card-header">
+      <h2 class="card-title">
+        Exercice {{ e.annee }}
+        @if (exerciceOuvert()) { <span class="badge badge-success">Ouvert</span> } @else { <span class="badge badge-secondary">Clos</span> }
+      </h2>
+      <p class="text-muted text-sm bloc-note">L'Ordonnateur Délégué clôture l'exercice après le visa du Chef Division Finances et Matériel et celui du Trésorier Général de l'État.</p>
+    </div>
+    <div class="card-body">
+      @if (exerciceOuvert()) {
+        <div class="exercice-grid">
+          <div class="etape etape-carte">
+            <div class="etape-titre">Dossiers en cours</div>
+            @if (total(e.dossiers) === 0) {
+              <div class="etape-ok"><span class="material-icons-round mi" aria-hidden="true">check_circle</span> Aucun</div>
+            } @else {
+              <ul class="liste-dossiers">
+                @for (d of decrire(e.dossiers); track d) { <li>{{ d }}</li> }
+              </ul>
+            }
+          </div>
+
+          <div class="etape etape-carte">
+            <div class="etape-titre">Visa du Chef Division Finances et Matériel</div>
+            <div class="text-muted text-sm">Lignes budgétaires, liquidations, aménagements.</div>
+            @if (e.visaBudget; as v) {
+              <div class="etape-ok"><span class="material-icons-round mi" aria-hidden="true">verified</span> {{ v.auteurNom }}, le {{ v.date | date:'dd/MM/yyyy à HH:mm' }}</div>
+            } @else {
+              <div class="etape-attente"><span class="material-icons-round mi" aria-hidden="true">hourglass_empty</span> En attente</div>
+            }
+            @if (peutViserBudget) {
+              @if (e.visaBudget?.retirable) {
+                <button class="btn btn-ghost btn-sm" (click)="retirerVisaExercice('BUDGET')">Retirer mon visa</button>
+              } @else if (!e.visaBudget) {
+                <button class="btn btn-primary btn-sm" [disabled]="dossiersBudget(e.dossiers) > 0" (click)="viserExercice('BUDGET')">Viser la clôture</button>
+              }
+            }
+          </div>
+
+          <div class="etape etape-carte">
+            <div class="etape-titre">Visa du Trésorier Général de l'État</div>
+            <div class="text-muted text-sm">Opérations du compte Fonds d'Équipement, dépassements.</div>
+            @if (e.visaCompte; as v) {
+              <div class="etape-ok"><span class="material-icons-round mi" aria-hidden="true">verified</span> {{ v.auteurNom }}, le {{ v.date | date:'dd/MM/yyyy à HH:mm' }}</div>
+            } @else {
+              <div class="etape-attente"><span class="material-icons-round mi" aria-hidden="true">hourglass_empty</span> En attente</div>
+            }
+            @if (peutViserCompte) {
+              @if (e.visaCompte?.retirable) {
+                <button class="btn btn-ghost btn-sm" (click)="retirerVisaExercice('COMPTE')">Retirer mon visa</button>
+              } @else if (!e.visaCompte) {
+                <button class="btn btn-primary btn-sm" [disabled]="dossiersCompte(e.dossiers) > 0" (click)="viserExercice('COMPTE')">Viser la clôture</button>
+              }
+            }
+          </div>
+        </div>
+
+        @if (e.blocages.length > 0) {
+          <div class="blocages" role="status">
+            <div class="blocages-titre">Avant de clôturer l'exercice</div>
+            <ul>
+              @for (b of e.blocages; track b) { <li>{{ b }}</li> }
+            </ul>
+          </div>
+        } @else {
+          <div class="pret"><span class="material-icons-round mi" aria-hidden="true">task_alt</span> Toutes les conditions sont réunies : l'exercice peut être clôturé.</div>
+        }
+
+        @if (peutCloturerExercice) {
+          <div class="exercice-actions">
+            <button class="btn btn-danger" [disabled]="e.blocages.length > 0" (click)="cloturerExercice()">
+              <span class="material-icons-round mi" aria-hidden="true">lock</span> Clôturer l'exercice {{ e.annee }}
+            </button>
+          </div>
+        }
+      } @else {
+        <p class="text-muted">Cet exercice est clos définitivement.</p>
+        @if (e.visaBudget || e.visaCompte) {
+          <ul class="liste-dossiers">
+            @if (e.visaBudget; as v) { <li>Visa du Chef Division Finances et Matériel : {{ v.auteurNom }}, le {{ v.date | date:'dd/MM/yyyy' }}</li> }
+            @if (e.visaCompte; as v) { <li>Visa du Trésorier Général de l'État : {{ v.auteurNom }}, le {{ v.date | date:'dd/MM/yyyy' }}</li> }
+          </ul>
+        }
+      }
+    </div>
+  </div>
+
+} @else if (loading()) {
+  <div class="card"><div class="card-body text-muted">Chargement…</div></div>
+} @else if (exercices().length === 0) {
+  <div class="card"><div class="card-body text-muted">Aucun exercice budgétaire n'existe encore.</div></div>
+}
+
+<!-- ══ Confirmation (avec saisie pour une clôture définitive) ══ -->
+@if (confirmation(); as c) {
+  <dialog appModale class="modal-dialog" (fermer)="annuler()" role="alertdialog" [fermableParFond]="true" [occupee]="enCours()" aria-labelledby="cloture-confirm-titre">
+    <div class="card">
+      <div class="modal-header" [class.modal-header-danger]="c.danger">
+        <div class="modal-icon"><span class="material-icons-round mi" aria-hidden="true">{{ c.danger ? 'warning' : 'task_alt' }}</span></div>
+        <div><h3 class="modal-title" id="cloture-confirm-titre">{{ c.titre }}</h3></div>
+      </div>
+      <div class="modal-body">
+        @for (l of c.lignes; track l) { <p class="modal-texte">{{ l }}</p> }
+        @if (c.saisie) {
+          <label class="form-label" for="cloture-confirm-saisie">Pour confirmer, saisissez <strong>{{ c.saisie }}</strong></label>
+          <input id="cloture-confirm-saisie" type="text" class="form-input" autocomplete="off"
+                 [value]="saisieConfirmation()" (input)="saisieConfirmation.set($any($event.target).value)">
+        }
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" [disabled]="enCours()" (click)="annuler()">Annuler</button>
+        <button type="button" class="btn" [class.btn-danger]="c.danger" [class.btn-primary]="!c.danger"
+                [disabled]="enCours() || !confirmable()" (click)="confirmer()">
+          @if (enCours()) { Traitement en cours… } @else { {{ c.bouton }} }
+        </button>
+      </div>
+    </div>
+  </dialog>
+}

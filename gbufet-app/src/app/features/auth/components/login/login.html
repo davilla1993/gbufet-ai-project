@@ -1,0 +1,103 @@
+<div class="login-page">
+
+  <!-- ══ Panneau institutionnel : photo de l'immeuble sous un voile bleu DGTCP ══ -->
+  <!-- Photo posée en style en ligne : son URL relative suit <base href> (servie sous /sygefe/ en production). -->
+  <section class="login-identite" style="--login-photo: url(immeuble-dgtcp.jpeg)" aria-label="SYGEFE">
+    <div class="identite-haut">
+      <img src="logo.jpeg" alt="DGTCP" class="identite-logo">
+      <div class="identite-tutelle">
+        <p class="tutelle-ministere">Ministère des Finances et du Budget</p>
+        <p class="tutelle-direction">Direction Générale du Trésor et de la Comptabilité Publique</p>
+      </div>
+    </div>
+
+    <div class="identite-centre">
+      <p class="identite-sigle">SYGEFE</p>
+      <p class="identite-nom">Système de Gestion<br>du Fonds d'Équipement</p>
+      <span class="identite-filet" aria-hidden="true"></span>
+      <p class="identite-mission">
+        Élaboration du budget, exécution des dépenses et suivi du compte
+        Fonds d'Équipement, de la saisie à l'adoption.
+      </p>
+    </div>
+
+    <div class="identite-bas">
+      <p>© {{ annee }} DGTCP — Tous droits réservés</p>
+    </div>
+  </section>
+
+  <!-- ══ Formulaire ══ -->
+  <main class="login-formulaire">
+    <div class="formulaire-contenu">
+      <h1 class="formulaire-titre">Connexion</h1>
+      <p class="formulaire-intro">Identifiez-vous avec votre compte SYGEFE.</p>
+
+      <form class="login-form" [formGroup]="loginForm" (ngSubmit)="submit()" novalidate>
+
+        @if (error()) {
+          <div class="login-error" role="alert">
+            <span class="material-icons-round" aria-hidden="true">error_outline</span>
+            <span>{{ error() }}</span>
+          </div>
+        }
+
+        <div class="champ">
+          <label for="login-username" class="champ-libelle">Identifiant</label>
+          <input
+            type="text"
+            id="login-username"
+            name="username"
+            class="champ-saisie"
+            formControlName="username"
+            autocomplete="username"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-required="true">
+          @if (loginForm.get('username')?.touched && loginForm.get('username')?.hasError('required')) {
+            <span class="field-error" role="alert">L'identifiant est obligatoire</span>
+          }
+        </div>
+
+        <div class="champ">
+          <label for="login-password" class="champ-libelle">Mot de passe</label>
+          <div class="champ-mot-de-passe">
+            <input
+              [type]="showPassword() ? 'text' : 'password'"
+              id="login-password"
+              name="password"
+              class="champ-saisie"
+              formControlName="password"
+              autocomplete="current-password"
+              aria-required="true">
+            <button type="button" class="bouton-oeil" (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
+                    [attr.aria-pressed]="showPassword()">
+              <span class="material-icons-round" aria-hidden="true">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+            </button>
+          </div>
+          @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
+            <span class="field-error" role="alert">Le mot de passe est obligatoire</span>
+          }
+        </div>
+
+        <button type="submit" class="bouton-connexion" [disabled]="loading() || loginForm.invalid">
+          @if (loading()) {
+            <span class="spinner" aria-hidden="true"></span> Connexion…
+          } @else {
+            Se connecter
+          }
+        </button>
+      </form>
+
+      <p class="formulaire-aide">
+        <span class="material-icons-round" aria-hidden="true">help_outline</span>
+        Mot de passe oublié ou compte bloqué ? Contactez l'administrateur de SYGEFE.
+      </p>
+    </div>
+
+    <p class="formulaire-mention">
+      Accès réservé aux agents habilités. Les connexions sont journalisées.
+    </p>
+  </main>
+
+</div>

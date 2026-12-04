@@ -1,0 +1,34 @@
+.modal-dialog { max-width: 500px; }
+
+.modal-content { margin-bottom: 0; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.parent-info {
+  background: var(--primary-light);
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.save-error {
+  background: #fee2e2;
+  color: var(--danger-hover);
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+
+.btn.btn-fermer { padding: 4px; font-size: 18px; color: var(--text-light); }
+.form-input.niveau-readonly { opacity: 0.6; }

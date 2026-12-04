@@ -1,0 +1,77 @@
+# SYGEFE — production sur le serveur d'applications (Linux).
+# Images chargées au préalable (docker load), configuration dans .env (modèle : .env.example).
+# Démarrage : docker compose up -d        Voir docs/DEPLOIEMENT.md
+name: sygefe
+
+# Journaux des conteneurs (docker compose logs) : sans limite, Docker les garde indéfiniment
+# et ils finissent par remplir le disque. Ici : 5 fichiers de 20 Mo au plus par conteneur.
+x-journaux: &journaux
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  # Écran Angular + API Spring Boot. Non publié : joignable seulement par nginx et Spring Boot Admin.
+  sygefe-app:
+    <<: *journaux
+    image: sygefe-app:${SYGEFE_VERSION:?SYGEFE_VERSION manquant dans .env}
+    container_name: sygefe-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      SBA_SERVER_URL: http://sygefe-admin:8090
+      SBA_CLIENT_SERVICE_URL: http://sygefe-app:8082
+    volumes:
+      # Dossier créé avant le premier démarrage, propriétaire UID 10001 (utilisateur de l'image)
+      - ./logs:/app/logs
+      # Pièces justificatives des liquidations : volume nommé, il survit aux mises à jour du conteneur
+      - pieces:/app/pieces
+    networks: [sygefe]
+    healthcheck:
+      # wget de BusyBox (image Alpine) : identifiants actuator passés en en-tête Basic
+      test: ["CMD-SHELL", "wget -qO /dev/null --header \"Authorization: Basic $$(printf '%s:%s' \"$$ACTUATOR_USERNAME\" \"$$ACTUATOR_PASSWORD\" | base64)\" http://localhost:8082/sygefe/actuator/health || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+
+  # Point d'entrée HTTP, appelé par le proxy central de la DGTCP.
+  sygefe-nginx:
+    <<: *journaux
+    image: sygefe-nginx:${SYGEFE_VERSION:?SYGEFE_VERSION manquant dans .env}
+    container_name: sygefe-nginx
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    depends_on:
+      sygefe-app:
+        condition: service_healthy
+    networks: [sygefe]
+
+  # Supervision technique (Spring Boot Admin). Réservée au réseau interne : à ne pas publier
+  # par le proxy central ; ouvrir SBA_PORT seulement aux postes des administrateurs (pare-feu).
+  sygefe-admin:
+    <<: *journaux
+    image: sygefe-admin:${SYGEFE_VERSION:?SYGEFE_VERSION manquant dans .env}
+    container_name: sygefe-admin
+    restart: unless-stopped
+    environment:
+      SBA_ADMIN_USER: ${SBA_ADMIN_USER:?SBA_ADMIN_USER manquant dans .env}
+      SBA_ADMIN_PASSWORD: ${SBA_ADMIN_PASSWORD:?SBA_ADMIN_PASSWORD manquant dans .env}
+    ports:
+      - "${SBA_PORT:-8090}:8090"
+    networks: [sygefe]
+
+volumes:
+  pieces:
+    name: sygefe-pieces
+
+networks:
+  sygefe:
+    # Plage fixe : l'application fait confiance aux en-têtes X-Forwarded-For venant de ce réseau
+    # (nginx), voir TRUSTED_PROXIES dans .env.
+    ipam:
+      config:
+        - subnet: 172.30.50.0/24

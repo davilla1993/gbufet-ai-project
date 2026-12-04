@@ -1,0 +1,296 @@
+<div class="page-header">
+  <div>
+    <button class="btn btn-ghost back-btn" (click)="closed.emit()">← Retour</button>
+    <h1 class="page-title page-title-sous-retour">Nouvelle liquidation</h1>
+    <div class="page-sub">Saisie d'une dépense sur une ligne budgétaire adoptée.</div>
+  </div>
+</div>
+
+@if (errorMessage()) {
+  <div class="error-banner"><span class="material-icons-round mi">warning</span> {{ errorMessage() }}</div>
+}
+
+<div>
+  <div class="form-layout">
+
+    <!-- Colonne principale -->
+    <div class="card form-card">
+      <div class="card-body">
+        <form [formGroup]="liquidationForm">
+          <div class="section-title">Ligne budgétaire concernée</div>
+          <div class="form-group full">
+            <label class="form-label">Ligne budgétaire <span class="req" aria-hidden="true">*</span></label>
+            @if (formLoading()) {
+              <div class="loading-hint">Chargement…</div>
+            } @else if (lignes().length === 0) {
+              <div class="warn-hint"><span class="material-icons-round mi">warning</span> Aucune ligne adoptée disponible pour cet exercice.</div>
+            } @else {
+              <app-search-select ariaLabel="Ligne budgétaire" formControlName="lignePublicId" [items]="lignes()" [valueFn]="ligneId"
+                                 [searchFn]="ligneTexte" [groupFn]="ligneDirection" ariaLabel="Ligne budgétaire"
+                                 placeholder="Rechercher par direction, code ou libellé…"
+                                 searchPlaceholder="Direction, code ou libellé…"
+                                 [invalid]="!!liquidationForm.get('lignePublicId')?.touched && liquidationForm.get('lignePublicId')!.hasError('required')"
+                                 (selectedItem)="loadHistorique()">
+                <ng-template #selected let-l>
+                  <span class="dir-badge">{{ l.direction.code }}</span>
+                  <span class="ls-code font-mono">{{ l.nomenclature.code }}</span>
+                  <span class="ls-libelle">{{ l.nomenclature.libelle }}</span>
+                </ng-template>
+                <ng-template #group let-l let-count="count">
+                  <span class="dir-badge">{{ l.direction.code }}</span>
+                  <span class="ls-group-name">{{ l.direction.name }}</span>
+                  <span class="ls-group-count">{{ count }}</span>
+                </ng-template>
+                <ng-template #option let-l>
+                  <div class="ls-opt-top">
+                    <span class="ls-opt-code font-mono">{{ l.nomenclature.code }}</span>
+                    <span class="ls-opt-dispo"
+                          [class.dispo-ok]="(l.montantPrevisionnel - (l.montantExecute||0)) > 0"
+                          [class.dispo-ko]="(l.montantPrevisionnel - (l.montantExecute||0)) <= 0">
+                      {{ formatAmount(l.montantPrevisionnel - (l.montantExecute||0)) }} F dispo
+                    </span>
+                  </div>
+                  <div class="ls-opt-libelle">{{ l.nomenclature.libelle }}</div>
+                </ng-template>
+              </app-search-select>
+              @if (liquidationForm.get('lignePublicId')?.touched && liquidationForm.get('lignePublicId')?.hasError('required')) {
+                <span class="field-error" role="alert">La ligne budgétaire est obligatoire</span>
+              }
+            }
+          </div>
+
+          @if (ligneCourante) {
+            <div class="solde-bar">
+              <div class="solde-item">
+                <span class="solde-label">Prévisionnel</span>
+                <span class="solde-val">{{ formatAmount(ligneCourante!.montantPrevisionnel) }} F</span>
+              </div>
+              <div class="solde-item">
+                <span class="solde-label">Exécuté</span>
+                <span class="solde-val warn">{{ formatAmount(ligneCourante!.montantExecute) }} F</span>
+              </div>
+              <div class="solde-item">
+                <span class="solde-label">Disponible</span>
+                <span class="solde-val" [class.ok]="disponible > 0" [class.ko]="disponible <= 0">{{ formatAmount(disponible) }} F</span>
+              </div>
+            </div>
+
+            <!-- Objet prévu : résumé (justification limitée à 2 lignes), le détail complet en modale -->
+            <div class="objet-prevu">
+              <div class="objet-head">
+                <span class="objet-titre">Objet prévu</span>
+                <button type="button" class="objet-lien" (click)="showObjetPrevu.set(true)">Voir le détail</button>
+              </div>
+              @if (ligneCourante!.nomActivite) {
+                <div class="objet-activite">{{ ligneCourante!.nomActivite }}</div>
+              }
+              <div class="objet-meta">
+                {{ ligneCourante!.quantite }} × {{ formatAmount(ligneCourante!.prixUnitaire) }} F
+                @if (trimestresLigne(ligneCourante!); as tri) { · {{ tri }} }
+                @if (ligneCourante!.isHorsBudget) { · <span class="objet-hb">Hors budget</span> }
+              </div>
+              @if (ligneCourante!.justification && ligneCourante!.justification !== ligneCourante!.nomActivite) {
+                <div class="objet-justif">{{ ligneCourante!.justification }}</div>
+              }
+            </div>
+          }
+
+          <div class="section-title section-title-espace">Type de liquidation</div>
+          <div class="type-selector">
+            <button type="button" class="type-btn" [class.active]="isPrestationExterne"
+                    (click)="liquidationForm.patchValue({typeLiquidation: 'PRESTATION_EXTERNE'})">
+              <span class="type-icon"><span class="material-icons-round mi">handshake</span></span>
+              <div><div class="type-label">Prestation externe</div><div class="type-sub">Achat, service, contrat</div></div>
+            </button>
+            <button type="button" class="type-btn" [class.active]="!isPrestationExterne"
+                    (click)="liquidationForm.patchValue({typeLiquidation: 'DEPENSE_INTERNE'})">
+              <span class="type-icon"><span class="material-icons-round mi">account_balance</span></span>
+              <div><div class="type-label">Dépense interne</div><div class="type-sub">Salaires, indemnités</div></div>
+            </button>
+          </div>
+
+          @if (isPrestationExterne) {
+            <div class="section-title section-title-espace">Prestataire</div>
+            <div class="form-group full">
+              <label class="form-label">Prestataire <span class="req" aria-hidden="true">*</span></label>
+              <app-search-select ariaLabel="Prestataire" formControlName="prestairePublicId" [items]="prestataires()" [valueFn]="prestataireId"
+                                 [labelFn]="prestataireLabel" [searchFn]="prestataireTexte" ariaLabel="Prestataire"
+                                 placeholder="Rechercher un prestataire…" searchPlaceholder="Nom, raison sociale, NIF, téléphone…"
+                                 [invalid]="!!liquidationForm.get('prestairePublicId')?.touched && liquidationForm.get('prestairePublicId')!.hasError('required')" />
+              @if (liquidationForm.get('prestairePublicId')?.touched && liquidationForm.get('prestairePublicId')?.hasError('required')) {
+                <span class="field-error" role="alert">Le prestataire est obligatoire pour une prestation externe</span>
+              }
+            </div>
+            <div class="form-group full">
+              <label for="liquidation-saisie-objet" class="form-label">Objet <span class="req" aria-hidden="true">*</span></label>
+              <input id="liquidation-saisie-objet" aria-required="true" type="text" class="form-input" formControlName="objet" [maxlength]="objetMax" placeholder="Ex : Acquisition de 2 véhicules administratifs">
+              <span class="text-xs text-muted">Ce que paie cette liquidation, en une phrase ({{ objetMax }} caractères au plus) : il apparaît sur le relevé du compte. Les détails techniques vont dans l'observation.</span>
+              @if (liquidationForm.get('objet')?.touched) {
+                @if (liquidationForm.get('objet')?.hasError('required')) {
+                  <span class="field-error" role="alert">L'objet est obligatoire pour une prestation externe</span>
+                } @else if (liquidationForm.get('objet')?.hasError('minlength')) {
+                  <span class="field-error" role="alert">Minimum 3 caractères</span>
+                }
+              }
+            </div>
+          } @else {
+            <div class="section-title section-title-espace">Dépense interne</div>
+            <div class="form-group full">
+              <label for="liquidation-saisie-beneficiaire" class="form-label">Nature de la dépense <span class="req" aria-hidden="true">*</span></label>
+              <input id="liquidation-saisie-beneficiaire" aria-required="true" type="text" class="form-input" formControlName="beneficiaire" maxlength="300" placeholder="Ex : Salaires agents d'appui — Mars 2026">
+              @if (liquidationForm.get('beneficiaire')?.touched) {
+                @if (liquidationForm.get('beneficiaire')?.hasError('required')) {
+                  <span class="field-error" role="alert">La nature de la dépense est obligatoire</span>
+                } @else if (liquidationForm.get('beneficiaire')?.hasError('minlength')) {
+                  <span class="field-error" role="alert">Minimum 3 caractères</span>
+                }
+              }
+            </div>
+          }
+
+          <div class="section-title section-title-espace">Montant et période</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="liquidation-saisie-montant" class="form-label">Montant (FCFA) <span class="req" aria-hidden="true">*</span></label>
+              <input id="liquidation-saisie-montant" aria-required="true" type="text" appMontant class="form-input font-mono" formControlName="montant" placeholder="Ex : 1 500 000"
+                     [class.input-error]="liquidationForm.get('montant')?.value && !montantValide">
+              @if (liquidationForm.get('montant')?.touched) {
+                @if (liquidationForm.get('montant')?.hasError('required')) {
+                  <span class="field-error" role="alert">Le montant est obligatoire</span>
+                } @else if ((liquidationForm.value.montant ?? 0) > disponible) {
+                  <span class="field-error" role="alert">Dépasse le disponible ({{ formatAmount(disponible) }} FCFA)</span>
+                }
+              }
+            </div>
+            <div class="form-group">
+              <!-- Un seul trimestre peut être ouvert : il est repris d'office, sans choix à faire -->
+              <label for="liquidation-saisie-trimestre" class="form-label">Trimestre</label>
+              <input id="liquidation-saisie-trimestre" type="text" class="form-input" readonly
+                     [value]="trimestreOuvert() ? 'T' + trimestreOuvert() + ' – Ouvert' : ''">
+              @if (!formLoading() && !trimestreOuvert()) {
+                <span class="field-error" role="alert">Aucun trimestre n'est ouvert : la saisie est impossible</span>
+              } @else {
+                <span class="text-xs text-muted">Trimestre en cours, renseigné automatiquement.</span>
+              }
+            </div>
+            <div class="form-group">
+              <label for="liquidation-saisie-date-liquidation" class="form-label">Date <span class="req" aria-hidden="true">*</span></label>
+              <input id="liquidation-saisie-date-liquidation" aria-required="true" type="date" class="form-input" formControlName="dateLiquidation">
+            </div>
+          </div>
+
+          <div class="section-title section-title-espace">Pièces justificatives <span class="text-muted">(facultatives)</span></div>
+          <app-pieces-saisie #pieces [form]="liquidationForm" />
+
+          <div class="form-group full form-group-espace-court">
+            <label for="liquidation-saisie-observation" class="form-label">Observation <span class="text-muted">(facultative)</span></label>
+            <textarea id="liquidation-saisie-observation" class="form-input" rows="3" formControlName="observation" maxlength="2000" placeholder="Observations éventuelles"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" (click)="closed.emit()">Annuler</button>
+            <button type="button" class="btn btn-primary"
+                    [disabled]="liquidationForm.invalid || !montantValide || saving()"
+                    (click)="openConfirm()">
+              @if (saving()) { Enregistrement… } @else { Enregistrer le brouillon }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Colonne latérale : historique + guide -->
+    <div class="right-col">
+      @if (ligneCourante && historique().length > 0) {
+        <div class="card carte-historique">
+          <div class="card-header"><h3 class="card-title">Historique sur cette ligne</h3></div>
+          <div class="card-body no-pad">
+            <!-- Panneau étroit (320px) : chaque liquidation sur deux lignes plutôt qu'un tableau à 5 colonnes -->
+            <ul class="histo-list">
+              @for (h of historique(); track h.publicId) {
+                <li class="histo-item">
+                  <div class="histo-ligne">
+                    <span class="text-sm font-mono">{{ h.dateLiquidation | date:'dd/MM/yyyy' }}</span>
+                    <span class="badge badge-trimestre">T{{ h.trimestre }}</span>
+                    <span class="badge histo-statut" [ngClass]="statutBadgeClass(h.statutCode)" [title]="h.statutLibelle || ''">{{ statutLibelleCourt(h.statutCode, h.statutLibelle) | statutLibelle: h.statutCode }}</span>
+                  </div>
+                  <div class="histo-ligne">
+                    <span class="histo-nom" [title]="h.prestaireNom || h.beneficiaire || ''">{{ h.prestaireNom || h.beneficiaire }}</span>
+                    <span class="histo-montant font-mono">{{ formatAmount(h.montant) }} F</span>
+                  </div>
+                </li>
+              }
+            </ul>
+          </div>
+        </div>
+      }
+
+    </div>
+  </div>
+</div>
+
+<!-- Modal confirmation saisie -->
+@if (showConfirm()) {
+  <dialog appModale class="modal-dialog" (fermer)="cancelConfirm()" role="alertdialog" [fermableParFond]="true">
+    <div class="card">
+      <div class="modal-header">
+        <div class="modal-icon"><span class="material-icons-round mi">payments</span></div>
+        <div>
+          <h3 class="modal-title">Confirmer l'enregistrement</h3>
+          <p class="modal-sub">La liquidation sera enregistrée en brouillon.</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        @let data = liquidationForm.value;
+        <div class="confirm-grid">
+          <div class="confirm-item"><span class="confirm-label">Ligne</span><span class="confirm-val font-mono">{{ ligneCourante?.nomenclature?.code }}</span></div>
+          <div class="confirm-item"><span class="confirm-label">Montant</span><span class="confirm-val font-mono font-bold text-primary">{{ formatAmount(data.montant) }} FCFA</span></div>
+          <div class="confirm-item"><span class="confirm-label">Trimestre</span><span class="confirm-val">T{{ data.trimestre }}</span></div>
+          <div class="confirm-item"><span class="confirm-label">Date</span><span class="confirm-val font-mono">{{ data.dateLiquidation }}</span></div>
+        </div>
+        <p class="confirm-warning confirm-warning-espace"><span class="material-icons-round mi">info</span> Cette liquidation sera soumise pour validation.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelConfirm()">Annuler</button>
+        <button class="btn btn-primary" (click)="confirmSave()">Enregistrer le brouillon</button>
+      </div>
+    </div>
+  </dialog>
+}
+
+<!-- Modal : objet prévu de la ligne budgétaire choisie -->
+@if (showObjetPrevu() && ligneCourante; as l) {
+  <dialog appModale class="modal-dialog modal-lg" (fermer)="showObjetPrevu.set(false)" role="alertdialog" [fermableParFond]="true">
+    <div class="card">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title font-mono">{{ l.nomenclature.code }}</h3>
+          <p class="modal-sub">{{ l.nomenclature.libelle }}</p>
+        </div>
+        <button class="btn-close" (click)="showObjetPrevu.set(false)"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="modal-body">
+        <div class="detail-grid">
+          <div class="detail-item"><span class="detail-label">Direction</span><span class="detail-value">{{ l.direction.code }} — {{ l.direction.name }}</span></div>
+          <div class="detail-item"><span class="detail-label">Trimestre(s)</span><span class="detail-value">{{ trimestresLigne(l) || '—' }}</span></div>
+          <div class="detail-item"><span class="detail-label">Quantité × prix unitaire</span><span class="detail-value font-mono">{{ l.quantite }} × {{ formatAmount(l.prixUnitaire) }} F</span></div>
+          <div class="detail-item"><span class="detail-label">Prévisionnel</span><span class="detail-value amount">{{ formatAmount(l.montantPrevisionnel) }} F</span></div>
+          <div class="detail-item"><span class="detail-label">Exécuté</span><span class="detail-value font-mono">{{ formatAmount(l.montantExecute) }} F</span></div>
+          <div class="detail-item"><span class="detail-label">Disponible</span><span class="detail-value font-mono">{{ formatAmount(disponible) }} F</span></div>
+        </div>
+        @if (l.isHorsBudget) {
+          <p class="objet-hb objet-hb-espace">Prévision hors budget</p>
+        }
+        @if (l.nomActivite) {
+          <div class="objet-bloc"><div class="detail-label">Activité</div><div class="objet-texte">{{ l.nomActivite }}</div></div>
+        }
+        @if (l.justification) {
+          <div class="objet-bloc"><div class="detail-label">Justification / détail de la prévision</div><div class="objet-texte">{{ l.justification }}</div></div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showObjetPrevu.set(false)">Fermer</button>
+      </div>
+    </div>
+  </dialog>
+}

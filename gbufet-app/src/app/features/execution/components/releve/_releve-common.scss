@@ -1,0 +1,65 @@
+// Styles partagés par le relevé du compte et ses composants (styles encapsulés par composant) :
+// en-tête, champs, cadre des modales, montants, utilitaires.
+
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 24px; gap: 16px;
+}
+.page-title { font-size: 24px; font-weight: 700; color: var(--text-main); margin: 0; letter-spacing: -0.02em; }
+.page-sub   { font-size: 14px; color: var(--text-muted); margin-top: 6px; }
+
+
+.val-credit { color: var(--success) !important; }
+.val-debit  { color: var(--danger) !important; }
+
+.no-pad { padding: 0 !important; }
+
+.form-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-bottom: 4px;
+}
+.full { grid-column: 1 / -1; }
+
+.input-error { border-color: #f87171 !important; }
+
+/* ── Modal ── */
+.modal-dialog { max-width: 440px; }
+
+.confirm-grid { display: flex; flex-direction: column; gap: 8px; }
+.confirm-item { display: flex; justify-content: space-between; align-items: center; font-size: 13px; padding: 6px 0; border-bottom: 1px solid var(--bg-subtle); &:last-child { border-bottom: none; } }
+.confirm-label { color: var(--text-muted); font-weight: 500; }
+.confirm-val   { font-weight: 600; color: var(--text-main); &.primary { color: var(--primary); font-size: 15px; } }
+
+/* ── Utilitaires ── */
+.text-main  { color: var(--text-main); }
+.cell-center { padding: 32px; text-align: center; }
+
+/* ── Espacements (ex-styles en ligne) ── */
+.page-title.page-title-sous-retour { margin-top: 8px; }
+.section-title.section-title-espace { margin-top: 20px; }
+.form-group.form-group-espace { margin-top: 16px; }
+.field-error.motif-erreur { margin-top: 4px; }
+
+/* Panneau des dépassements : colonne de décision et récapitulatif de la fenêtre */
+th.col-decision { width: 200px; }
+.btn.btn-decision-refuser { margin-left: 6px; }
+.depassement-recap {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 6px; padding: 12px;
+}
+.depassement-recap-ligne { display: flex; justify-content: space-between; }
+.depassement-recap-ligne.depassement-recap-total {
+  margin-top: 8px; border-top: 1px solid var(--border); padding-top: 8px;
+}
+
+/* Danger button styling */
+.btn-danger {
+  background-color: var(--danger) !important;
+  color: white !important;
+  border: 1px solid var(--danger) !important;
+  transition: all 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background-color: var(--danger-hover) !important;
+    border-color: var(--danger-hover) !important;
+  }
+}

@@ -1,0 +1,55 @@
+<!-- ══ En-tête ══════════════════════════════════════════════════════════════ -->
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tableau de bord</h1>
+    <p class="page-sub">
+      @if (isAdminDash()) { Administration du système }
+      @else if (isAuditorDash()) { Journal d'audit et supervision }
+      @else if (isGlobalDash()) { Métriques globales décisionnelles }
+      @else if (isCompteDash()) { Métriques du compte Fonds d'Équipement }
+      @else { Métriques de la direction }
+    </p>
+  </div>
+  @if (!isAdminDash() && !isAuditorDash() && !accessDenied()) {
+    <div class="page-actions">
+      <select class="exercice-sel" [(ngModel)]="selectedExerciceId" (change)="onExerciceChange()">
+        @for (ex of exercices(); track ex.publicId) {
+          <option [value]="ex.publicId">{{ ex.annee }} – {{ ex.libelle }}</option>
+        }
+      </select>
+    </div>
+  }
+</div>
+
+@if (loading()) {
+  <div class="loading-state">Chargement du tableau de bord…</div>
+
+} @else if (accessDenied()) {
+  <!-- ══ Écran accueil rôle sans dashboard ════════════════════════════════════ -->
+  <div class="welcome-screen">
+    <div class="welcome-icon"><span class="material-icons-round mi">account_balance</span></div>
+    <h2 class="welcome-title">Bienvenue sur SYGEFE</h2>
+    <p class="welcome-sub">
+      Votre profil <strong>{{ profilLibelle() }}</strong> ne dispose pas d'un tableau de bord budgétaire.<br>
+      Utilisez le menu de navigation pour accéder à vos fonctionnalités.
+    </p>
+  </div>
+
+} @else if (isAdminDash()) {
+  <app-admin-dashboard />
+
+} @else if (isAuditorDash()) {
+  <app-auditor-dashboard />
+
+} @else {
+  <!-- Tableaux de bord par exercice : recréés quand l'exercice change -->
+  @for (exId of [selectedExerciceId]; track exId) {
+    @if (!exId) {
+      <div class="loading-state">Aucun exercice budgétaire disponible.</div>
+    } @else if (isCompteDash()) {
+      <app-compte-dashboard [exercicePublicId]="exId" [exerciceAnnee]="exerciceAnnee()" [exerciceLibelle]="exerciceLibelle()" />
+    } @else {
+      <app-metier-dashboard [exercicePublicId]="exId" [exerciceAnnee]="exerciceAnnee()" [vueDirection]="isDirectionDash()" />
+    }
+  }
+}

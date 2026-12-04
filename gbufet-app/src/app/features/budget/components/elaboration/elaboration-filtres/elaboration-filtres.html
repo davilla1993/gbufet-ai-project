@@ -1,0 +1,43 @@
+<div class="page-actions">
+  <div class="filter-group-horizontal">
+    <select class="exercice-select" aria-label="Exercice" [ngModel]="exerciceId()" (ngModelChange)="exerciceChange.emit($event)">
+      @for (ex of exercices(); track ex.publicId) {
+        <option [value]="ex.publicId">{{ ex.annee }} – {{ ex.libelle }}</option>
+      }
+    </select>
+    @if (afficherFiltreDirection(droits())) {
+      <select class="direction-select" aria-label="Direction" [ngModel]="directionId()" (ngModelChange)="directionChange.emit($event)">
+        <option value="">Toutes les directions</option>
+        @for (dir of directions(); track dir.publicId) {
+          <option [value]="dir.publicId">{{ dir.code }} – {{ dir.name }}</option>
+        }
+      </select>
+    }
+    <select class="trimestre-select" aria-label="Trimestre" [ngModel]="trimestreId()" (ngModelChange)="trimestreChange.emit($event)">
+      <option value="">Tous les trimestres</option>
+      @for (tri of trimestres(); track tri.publicId) {
+        <option [value]="tri.publicId" [style.color]="tri.statut === 'OUVERT' ? '#15803d' : tri.statut === 'CLOTURE' ? '#64748b' : '#b91c1c'">
+          {{ tri.libelle }} – {{ tri.statut === 'OUVERT' ? 'Ouvert' : tri.statut === 'CLOTURE' ? 'Clôturé' : 'Inactif' }}
+        </option>
+      }
+    </select>
+  </div>
+  @if (droits().canToggleSaisie && exerciceId()) {
+    @if (saisieOuverte()) {
+      <button class="btn btn-outline btn-fermer-saisie" (click)="fermerSaisie.emit()" [disabled]="saisieLoading()">
+        <span class="material-icons-round icon-saisie">lock</span>
+        Fermer les saisies
+      </button>
+    } @else {
+      <button class="btn btn-outline btn-ouvrir-saisie" (click)="ouvrirSaisie.emit()" [disabled]="saisieLoading()">
+        <span class="material-icons-round icon-saisie">lock_open</span>
+        Ouvrir les saisies
+      </button>
+    }
+  }
+  @if (droits().canSaisir && !saisieBloquee()) {
+    <button class="btn btn-primary" (click)="nouvelleSaisie.emit()">
+       <span class="material-icons-round">add</span> Nouvelle saisie
+    </button>
+  }
+</div>

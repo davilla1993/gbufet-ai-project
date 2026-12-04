@@ -1,0 +1,10 @@
+.modal-content { margin-bottom: 0; }
+
+.form-grid {
+  display: grid;
+  gap: 16px;
+}
+
+.modal-dialog.version-dialog { max-width: 500px; }
+.form-grid.form-grid-simple { grid-template-columns: 1fr; }
+.alert-info.duplication-info { margin-top: 16px; padding: 12px; background: var(--info-bg); border-radius: 8px; font-size: 13px; }

@@ -1,0 +1,26 @@
+<div class="page-actions">
+  <div class="filter-group-horizontal">
+    <select class="exercice-select" [ngModel]="exerciceId()" (ngModelChange)="exerciceChange.emit($event)">
+      <option value="">— Tous les exercices —</option>
+      @for (ex of exercices(); track ex.publicId) {
+        <option [value]="ex.publicId">{{ ex.annee }} – {{ ex.libelle }}</option>
+      }
+    </select>
+    <select class="direction-select" [ngModel]="directionId()" (ngModelChange)="directionChange.emit($event)">
+      <option value="">Toutes les directions</option>
+      @for (d of directions(); track d.publicId) {
+        <option [value]="d.publicId">{{ d.code }} – {{ d.name }}</option>
+      }
+    </select>
+    <select class="trimestre-select" [ngModel]="trimestre()" (ngModelChange)="trimestreChange.emit($event)">
+      <option value="">Tous les trimestres</option>
+      <option value="1">Trimestre 1</option>
+      <option value="2">Trimestre 2</option>
+      <option value="3">Trimestre 3</option>
+      <option value="4">Trimestre 4</option>
+    </select>
+  </div>
+  @if (canCreate()) {
+    <button class="btn btn-primary" (click)="nouvelleLiquidation.emit()"><span class="material-icons-round mi" aria-hidden="true">add</span> Nouvelle liquidation</button>
+  }
+</div>

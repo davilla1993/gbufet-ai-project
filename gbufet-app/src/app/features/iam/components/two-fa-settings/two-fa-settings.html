@@ -1,0 +1,128 @@
+<div class="page-container">
+
+  <div class="page-header">
+    <div class="header-title">
+      <span class="material-icons-round">security</span>
+      <div>
+        <h1 class="page-title">Double authentification</h1>
+        <p>Sécurisez les connexions par un code envoyé par email</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chargement -->
+  @if (loading()) {
+    <div class="loading-state">
+      <span class="material-icons-round spin">autorenew</span>
+      Chargement…
+    </div>
+  }
+
+  <!-- Erreur de chargement -->
+  @if (error() && !loading()) {
+    <div class="alert alert-error">
+      <span class="material-icons-round">error_outline</span>
+      {{ error() }}
+    </div>
+  }
+
+  <!-- Contenu -->
+  @if (!loading()) {
+    <div class="settings-card glass-panel">
+
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-icon" [class.active]="enabled()">
+            <span class="material-icons-round">{{ enabled() ? 'verified_user' : 'shield' }}</span>
+          </div>
+          <div class="setting-text">
+            <h2>Authentification à deux facteurs</h2>
+            <p>
+              @if (enabled()) {
+                Lors de chaque connexion, un code à 6 chiffres valable 15 minutes
+                est envoyé sur l'adresse email de l'utilisateur.
+              } @else {
+                Les utilisateurs accèdent à l'application avec leur seul mot de passe.
+                L'activation ajoute un code email à chaque connexion.
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="setting-control">
+          <div class="status-badge" [class.on]="enabled()" [class.off]="!enabled()">
+            <span class="material-icons-round">{{ enabled() ? 'check_circle' : 'cancel' }}</span>
+            {{ enabled() ? 'Activé' : 'Désactivé' }}
+          </div>
+          <button
+            class="btn-toggle"
+            [class.btn-disable]="enabled()"
+            [class.btn-enable]="!enabled()"
+            [disabled]="toggling()"
+            (click)="requestToggle()"
+          >
+            @if (toggling()) {
+              <span class="material-icons-round spin">autorenew</span>
+            } @else {
+              <span class="material-icons-round">{{ enabled() ? 'toggle_off' : 'toggle_on' }}</span>
+            }
+            {{ enabled() ? 'Désactiver' : 'Activer' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Succès -->
+      @if (successMsg()) {
+        <div class="alert alert-success">
+          <span class="material-icons-round">check_circle</span>
+          {{ successMsg() }}
+        </div>
+      }
+
+      <!-- Infobox -->
+      <div class="info-box">
+        <span class="material-icons-round">info</span>
+        <div>
+          <strong>Comment ça fonctionne ?</strong>
+          <ul>
+            <li>L'utilisateur saisit son identifiant et mot de passe.</li>
+            <li>Un code à 6 chiffres est envoyé sur son adresse email enregistrée.</li>
+            <li>L'utilisateur saisit le code pour finaliser sa connexion.</li>
+            <li>Le code expire après 15 minutes.</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  }
+
+</div>
+
+<!-- Modal de confirmation -->
+@if (confirmModal(); as modal) {
+  <dialog appModale class="modal-box" (fermer)="cancelToggle()" role="alertdialog" [fermableParFond]="true">
+      <div class="modal-icon" [class.warn]="modal.action === 'disable'" [class.safe]="modal.action === 'enable'">
+        <span class="material-icons-round">{{ modal.action === 'enable' ? 'verified_user' : 'shield_locked' }}</span>
+      </div>
+      <h3>{{ modal.action === 'enable' ? 'Activer la 2FA ?' : 'Désactiver la 2FA ?' }}</h3>
+      <p>
+        @if (modal.action === 'enable') {
+          Tous les utilisateurs devront saisir un code email à chaque connexion.
+        } @else {
+          Les utilisateurs pourront se connecter uniquement avec leur mot de passe.
+          Cette action réduit le niveau de sécurité de l'application.
+        }
+      </p>
+      <div class="modal-actions">
+        <button class="btn-cancel" (click)="cancelToggle()">Annuler</button>
+        <button
+          class="btn-confirm"
+          [class.btn-confirm-warn]="modal.action === 'disable'"
+          (click)="confirmToggle()"
+        >
+          <span class="material-icons-round">{{ modal.action === 'enable' ? 'check' : 'warning' }}</span>
+          {{ modal.action === 'enable' ? 'Activer' : 'Désactiver quand même' }}
+        </button>
+      </div>
+    </dialog>
+}

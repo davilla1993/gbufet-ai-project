@@ -1,0 +1,8 @@
+# Fichiers exécutés ou lus sous Linux (bash, conteneurs) : toujours en LF, quel que soit core.autocrlf.
+*.sh            text eol=lf
+mvnw            text eol=lf
+deploy/**       text eol=lf
+Dockerfile      text eol=lf
+
+# Scripts Windows : toujours en CRLF
+*.cmd           text eol=crlf

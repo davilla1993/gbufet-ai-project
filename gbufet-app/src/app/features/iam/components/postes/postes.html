@@ -1,0 +1,111 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Postes</h1>
+    <div class="page-sub">Gestion des postes et des fonctions administratives.</div>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" (click)="openModal()">
+      <span class="material-icons-round mi" aria-hidden="true">add</span> Nouveau poste
+    </button>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <div class="card-body no-pad">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-code">Code</th>
+              <th>Libellé du poste</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="3" class="cell-message">Chargement en cours…</td></tr>
+            } @else if (postes().length === 0) {
+              <tr><td colspan="3" class="cell-message">Aucun poste trouvé</td></tr>
+            } @else {
+              @for (p of postes(); track p.publicId) {
+                <tr>
+                  <td class="font-mono font-bold">{{ p.code }}</td>
+                  <td>{{ p.name }}</td>
+                  <td class="actions-cell">
+                    <button class="btn btn-ghost btn-sm" (click)="openModal(p)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                    <button class="btn btn-ghost btn-sm btn-danger" (click)="confirmDelete(p.publicId!, p.name)" title="Supprimer"><span class="material-icons-round mi">delete</span></button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal confirmation suppression ═══════════════════════════════════════ -->
+@if (deleteTarget()) {
+  <dialog appModale class="modal-dialog modal-dialog-sm" (fermer)="cancelDelete()" role="alertdialog" [fermableParFond]="true">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">Confirmer la suppression</h3>
+        <button class="btn btn-ghost btn-close" (click)="cancelDelete()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <p class="confirm-text">
+          Voulez-vous supprimer le poste <strong>{{ deleteTarget()!.name }}</strong>
+          <span class="font-mono">({{ deleteTarget()!.code }})</span> ?
+        </p>
+        <p class="confirm-warning">Cette action est irréversible et échouera si le poste est rattaché à un utilisateur.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelDelete()">Annuler</button>
+        <button class="btn btn-delete" (click)="executeDelete()">Supprimer</button>
+      </div>
+    </div>
+  </dialog>
+}
+
+@if (isModalOpen()) {
+  <dialog appModale class="modal-dialog" (fermer)="closeModal()">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">{{ isEditing() ? 'Modifier le Poste' : 'Nouveau poste' }}</h3>
+        <button class="btn btn-ghost btn-close" (click)="closeModal()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <form [formGroup]="posteForm" (ngSubmit)="save()">
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="postes-code" class="form-label">Code du poste <span class="req" aria-hidden="true">*</span></label>
+              <input id="postes-code" aria-required="true" type="text" class="form-input font-mono uppercase" formControlName="code"
+                     placeholder="Ex: DIR, CHEF_SERV, AGENT…">
+              @if (posteForm.get('code')?.touched && posteForm.get('code')?.hasError('required')) {
+                <span class="field-error" role="alert">Le code est obligatoire</span>
+              }
+            </div>
+            <div class="form-group full-width">
+              <label for="postes-name" class="form-label">Libellé du poste <span class="req" aria-hidden="true">*</span></label>
+              <input id="postes-name" aria-required="true" type="text" class="form-input" formControlName="name"
+                     placeholder="Ex: Directeur, Chef de Service…">
+              @if (posteForm.get('name')?.touched) {
+                @if (posteForm.get('name')?.hasError('required')) {
+                  <span class="field-error" role="alert">Le libellé est obligatoire</span>
+                } @else if (posteForm.get('name')?.hasError('minlength')) {
+                  <span class="field-error" role="alert">Le libellé doit contenir au moins 3 caractères</span>
+                }
+              }
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" (click)="closeModal()">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="posteForm.invalid">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+}

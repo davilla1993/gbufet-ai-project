@@ -1,0 +1,301 @@
+<!-- ══ En-tête ══════════════════════════════════════════════════════════════ -->
+<div class="screen-only">
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Journal d'audit</h1>
+    <p class="page-sub">Traçabilité de toutes les actions effectuées dans le système</p>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-ghost" (click)="ecran.exportCsv()" [disabled]="ecran.exportCsvLoading()">
+      @if (ecran.exportCsvLoading()) { <span class="spinner"></span> <span class="material-icons-round mi">hourglass_empty</span> Export… } @else { <span class="material-icons-round mi">download</span> Export Excel }
+    </button>
+    <button class="btn btn-outline" [disabled]="ecran.loading()" (click)="ecran.printReport()"><span class="material-icons-round mi">print</span> Imprimer / PDF</button>
+  </div>
+</div>
+
+<!-- ══ Filtres ══════════════════════════════════════════════════════════════ -->
+<div class="filter-card" [formGroup]="ecran.auditForm">
+  <div class="filter-grid">
+
+    <div class="filter-group">
+      <label class="filter-label" for="audit-date-debut">Date début</label>
+      <input class="filter-input" id="audit-date-debut" type="date" formControlName="dateDebut" />
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="audit-date-fin">Date fin</label>
+      <input class="filter-input" id="audit-date-fin" type="date" formControlName="dateFin" />
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="audit-statut">Statut</label>
+      <select class="filter-input" id="audit-statut" formControlName="status">
+        <option value="">Tous les statuts</option>
+        @for (s of STATUTS; track s) {
+          <option [value]="s">{{ statusLabel(s) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="audit-entite">Type d'entité</label>
+      <select class="filter-input" id="audit-entite" formControlName="entityType">
+        <option value="">Toutes les entités</option>
+        @for (et of ENTITY_TYPES; track et) {
+          <option [value]="et">{{ entityLabel(et) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="audit-action">Action</label>
+      <select class="filter-input" id="audit-action" formControlName="action">
+        <option value="">Toutes les actions</option>
+        @for (a of ACTIONS; track a) {
+          <option [value]="a">{{ actionLabel(a) }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label class="filter-label" for="audit-utilisateur">Utilisateur</label>
+      <input class="filter-input" id="audit-utilisateur" type="text" formControlName="username"
+             placeholder="Rechercher utilisateur…" />
+    </div>
+
+  </div>
+
+  <div class="filter-actions flex gap-2">
+    <button class="btn btn-ghost" (click)="ecran.reinitialiser()"><span class="material-icons-round mi" aria-hidden="true">restart_alt</span> Réinitialiser les filtres</button>
+    <button class="btn btn-primary" (click)="ecran.appliquerFiltres()"><span class="material-icons-round mi">search</span> Appliquer les filtres</button>
+  </div>
+</div>
+
+<!-- ══ Tableau ══════════════════════════════════════════════════════════════ -->
+<div class="card">
+
+  <!-- Toolbar -->
+  <div class="table-toolbar bg-gray-50 flex items-center">
+    <span class="total-info text-primary">
+      @if (!ecran.loading()) { {{ ecran.totalElements() }} enregistrement(s) trouvé(s) }
+    </span>
+    <div class="page-size-wrap flex items-center gap-2">
+      <label class="filter-label text-xs uppercase" for="audit-taille-page">Lignes par page :</label>
+      <select class="size-select text-sm" id="audit-taille-page" [formControl]="ecran.pageSizeControl" (change)="ecran.onPageSizeChange()">
+        @for (s of PAGE_SIZES; track s) {
+          <option [value]="s">{{ s }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <div class="card-body no-pad">
+    <div class="table-scroller">
+      <table class="data-table audit-table">
+        <thead>
+          <tr>
+            <th class="col-date">Date / Heure</th>
+            <th class="col-utilisateur">Utilisateur</th>
+            <th class="col-profil">Profil</th>
+            <th class="col-action">Action</th>
+            <th class="col-entite">Entité</th>
+            <th>Description des changements</th>
+            <th class="col-ip">IP</th>
+            <th class="col-resultat">Résultat</th>
+            <th class="col-detail"><span class="sr-only">Détail</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (ecran.loading()) {
+            <tr><td colspan="9" class="cell-empty">
+              <span class="spinner" aria-hidden="true"></span>
+              <div class="text-muted">Chargement du journal…</div>
+            </td></tr>
+          } @else if (ecran.logs().length === 0) {
+            <tr>
+              <td colspan="9" class="cell-empty">
+                <div class="empty-state text-center">
+                  <div class="empty-icon mb-2"><span class="material-icons-round mi">search</span></div>
+                  <div class="font-medium">Aucun résultat ne correspond à vos critères.</div>
+                  <button class="btn btn-ghost text-xs" (click)="ecran.reinitialiser()">Réinitialiser les filtres</button>
+                </div>
+              </td>
+            </tr>
+          } @else {
+            @for (log of ecran.logs(); track log.publicId) {
+              <tr [class.row-error]="log.status === 'FAILED'">
+                <td class="font-mono text-xs">{{ fmtDate(log.actionDate) }}</td>
+                <td class="font-bold text-sm text-primary">{{ log.username || '—' }}</td>
+                <td class="text-sm">{{ log.profilActif || '—' }}</td>
+                <td>
+                  <span class="action-badge shadow-sm action-{{ log.action | lowercase }}">
+                    {{ actionLabel(log.action) }}
+                  </span>
+                </td>
+                <td class="text-sm">{{ entityLabel(log.entityType) }}</td>
+                <td class="td-details">
+                  <div class="text-sm">{{ log.details || '—' }}</div>
+                  @if (log.errorMessage) {
+                    <div class="error-msg bg-danger-light text-danger text-xs">
+                      <span class="material-icons-round mi">warning</span> {{ log.errorMessage }}
+                    </div>
+                  }
+                </td>
+                <td class="font-mono text-muted">{{ fmtIp(log.ipAddress) }}</td>
+                <td>
+                  <span class="status-badge" [ngClass]="statusClass(log.status)">
+                    {{ statusLabel(log.status) }}
+                  </span>
+                </td>
+                <td>
+                  <button type="button" class="btn btn-ghost btn-sm" title="Voir le détail"
+                          [attr.aria-label]="'Voir le détail de l\'événement du ' + fmtDate(log.actionDate)" (click)="detail.set(log)">
+                    <span class="material-icons-round mi" aria-hidden="true">visibility</span>
+                  </button>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pagination -->
+  <nav class="pagination flex items-center" aria-label="Pagination du journal">
+    <button class="page-btn" aria-label="Première page" [disabled]="ecran.currentPage() === 0" (click)="ecran.goToPage(0)"><span aria-hidden="true">«</span></button>
+    <button class="page-btn" aria-label="Page précédente" [disabled]="(ecran.currentPage() || 0) === 0" (click)="ecran.goToPage((ecran.currentPage() || 0) - 1)"><span aria-hidden="true">‹</span></button>
+
+    @for (p of ecran.pages(); track p) {
+      <button class="page-btn" [class.active]="p === (ecran.currentPage() || 0)"
+              [attr.aria-label]="'Page ' + (p + 1)" [attr.aria-current]="p === (ecran.currentPage() || 0) ? 'page' : null" (click)="ecran.goToPage(p)">
+        {{ p + 1 }}
+      </button>
+    }
+
+    <button class="page-btn" aria-label="Page suivante" [disabled]="(ecran.currentPage() || 0) >= ecran.totalPages() - 1 || ecran.totalPages() <= 1" (click)="ecran.goToPage((ecran.currentPage() || 0) + 1)"><span aria-hidden="true">›</span></button>
+    <button class="page-btn" aria-label="Dernière page" [disabled]="(ecran.currentPage() || 0) >= ecran.totalPages() - 1 || ecran.totalPages() <= 1" (click)="ecran.goToPage(ecran.totalPages() - 1)"><span aria-hidden="true">»</span></button>
+
+    <span class="page-info text-xs font-bold text-muted">Page {{ (ecran.currentPage() || 0) + 1 }} sur {{ ecran.totalPages() || 1 }}</span>
+  </nav>
+
+</div>
+
+<!-- ══ Modal choix impression ════════════════════════════════════════════════ -->
+@if (ecran.showPrintModal()) {
+  <dialog appModale class="modal-box" (fermer)="ecran.closePrintModal()" role="dialog" [fermableParFond]="true" [occupee]="ecran.printAllLoading()">
+      <div class="modal-title font-bold mb-2"><span class="material-icons-round mi">print</span> Configuration de l'impression</div>
+      <p class="modal-desc">Choisissez l'étendue du rapport d'audit à générer :</p>
+      <div class="modal-actions flex">
+        <button class="btn btn-outline" (click)="ecran.doPrintCurrentPage()">
+          Page courante uniquement ({{ ecran.logs().length }} entrées)
+        </button>
+        <button class="btn btn-primary" (click)="ecran.doPrintAllPages()" [disabled]="ecran.printAllLoading()">
+          @if (ecran.printAllLoading()) { <span><span class="material-icons-round mi">hourglass_empty</span></span> Génération du rapport complet… } 
+          @else { Rapport complet ({{ ecran.totalElements() }} entrées) }
+        </button>
+      </div>
+      <button class="modal-close" aria-label="Fermer" (click)="ecran.closePrintModal()"><span class="material-icons-round mi" aria-hidden="true">close</span></button>
+    </dialog>
+}
+
+<!-- ══ Détail d'un événement ══════════════════════════════════════════════ -->
+@if (detail(); as d) {
+  <dialog appModale class="modal-dialog modal-lg" (fermer)="detail.set(null)" [fermableParFond]="true">
+    <div class="card">
+      <div class="modal-header">
+        <div class="modal-icon bg-info-light"><span class="material-icons-round mi" aria-hidden="true">manage_search</span></div>
+        <div>
+          <h3 class="modal-title">Détail de l'événement</h3>
+          <p class="modal-sub">{{ fmtDate(d.actionDate) }}</p>
+        </div>
+        <button type="button" class="btn-close" aria-label="Fermer" (click)="detail.set(null)"><span class="material-icons-round mi" aria-hidden="true">close</span></button>
+      </div>
+      <div class="modal-body">
+        <dl class="detail-evenement">
+          <dt>Résultat</dt>
+          <dd><span class="status-badge" [ngClass]="statusClass(d.status)">{{ statusLabel(d.status) }}</span></dd>
+          <dt>Utilisateur</dt>
+          <dd>{{ d.userFullName || '—' }} <span class="text-muted">({{ d.username || '—' }})</span></dd>
+          <dt>Rôle du compte</dt>
+          <dd>{{ d.userRole || '—' }}</dd>
+          <dt>Profil actif</dt>
+          <dd>{{ d.profilActif || '—' }}</dd>
+          <dt>Action</dt>
+          <dd>{{ actionLabel(d.action) }}</dd>
+          <dt>Entité</dt>
+          <dd>{{ entityLabel(d.entityType) }}</dd>
+          <dt>Identifiant</dt>
+          <dd class="font-mono">{{ d.entityId || '—' }}</dd>
+          <dt>Adresse IP</dt>
+          <dd class="font-mono">{{ fmtIp(d.ipAddress) }}</dd>
+          <dt>Description</dt>
+          <dd class="detail-texte">{{ d.details || '—' }}</dd>
+          @if (d.errorMessage) {
+            <dt>Erreur</dt>
+            <dd class="detail-texte text-danger">{{ d.errorMessage }}</dd>
+          }
+        </dl>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" (click)="detail.set(null)">Fermer</button>
+      </div>
+    </div>
+  </dialog>
+}
+
+</div><!-- /screen-only -->
+
+<!-- ══ Zone d'impression ════════════════════════════════════════════════════ -->
+<div class="print-only">
+  <div class="print-header">
+    <div class="print-header-col print-header-left">
+      <div class="print-ministry font-bold">MINISTÈRE DES FINANCES</div>
+      <div class="print-ministry font-bold">ET DU BUDGET</div>
+      <div class="print-ministry font-bold">SECRÉTARIAT GÉNÉRAL</div>
+      <div class="print-hr-thin audit-print-hr"></div>
+      <div class="print-ministry font-bold">DIRECTION GÉNÉRALE DU TRÉSOR<br>ET DE LA COMPTABILITÉ PUBLIQUE</div>
+    </div>
+    <div class="print-header-col print-header-center">
+      <img src="logo.png" alt="Armoiries" class="print-logo" />
+    </div>
+    <div class="print-header-col print-header-right">
+      <div class="print-republic font-bold">RÉPUBLIQUE TOGOLAISE</div>
+      <div class="print-motto italic">Travail — Liberté — Patrie</div>
+    </div>
+  </div>
+  <div class="print-hr"></div>
+  <div class="print-report-title font-bold text-center">JOURNAL D'AUDIT DU SYSTÈME</div>
+  <div class="print-date text-center italic">Édité le {{ today }} — {{ ecran.etendueImpression() }}</div>
+  <div class="print-date text-center">{{ ecran.criteresImpression() }}</div>
+  <div class="print-hr"></div>
+
+  <table class="print-table audit-print-table">
+    <thead>
+      <tr>
+        <th>Date / Heure</th>
+        <th>Utilisateur</th>
+        <th>Profil</th>
+        <th>Action</th>
+        <th>Entité</th>
+        <th>Détails des opérations</th>
+        <th>IP</th>
+        <th>Statut</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (log of ecran.logsForPrint(); track log.publicId) {
+        <tr>
+          <td class="font-mono">{{ fmtDate(log.actionDate) }}</td>
+          <td class="font-bold">{{ log.username || '—' }}</td>
+          <td>{{ log.profilActif || '—' }}</td>
+          <td class="uppercase">{{ actionLabel(log.action) }}</td>
+          <td>{{ entityLabel(log.entityType) }}</td>
+          <td>{{ log.details || '—' }} @if (log.errorMessage) { ({{ log.errorMessage }}) }</td>
+          <td class="font-mono">{{ fmtIp(log.ipAddress) }}</td>
+          <td>{{ statusLabel(log.status) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

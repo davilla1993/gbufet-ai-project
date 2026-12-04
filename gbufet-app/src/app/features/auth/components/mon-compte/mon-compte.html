@@ -1,0 +1,110 @@
+<div class="compte-container">
+
+  <div class="compte-header">
+    <div class="page-title">
+      <h1 class="page-title">Mon compte</h1>
+      <p>Informations de votre compte — En lecture seule. Contactez l'administrateur pour toute modification.</p>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="compte-loading">
+      <span class="material-icons-round spinning">sync</span>
+      Chargement du profil…
+    </div>
+  } @else if (error()) {
+    <div class="compte-error">
+      <span class="material-icons-round">error_outline</span>
+      {{ error() }}
+    </div>
+  } @else if (profile(); as p) {
+
+    <div class="compte-layout">
+
+      <!-- Carte identité -->
+      <div class="compte-card identity-card">
+        <div class="identity-avatar">{{ initials }}</div>
+        <div class="identity-name">{{ p.firstName }} {{ p.lastName }}</div>
+        <div class="identity-role">
+          <span class="role-badge">{{ p.profilActif?.libelle || roleLabel(p.role) }}</span>
+        </div>
+        @if (p.matricule) {
+          <div class="identity-matricule">Matricule : <strong>{{ p.matricule }}</strong></div>
+        }
+      </div>
+
+      <!-- Informations détaillées -->
+      <div class="compte-card info-card">
+        <div class="info-card-title">
+          <span class="material-icons-round">badge</span>
+          Informations personnelles
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Prénom</div>
+            <div class="info-value">{{ p.firstName || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Nom</div>
+            <div class="info-value">{{ p.lastName || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Identifiant</div>
+            <div class="info-value mono">{{ p.username || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Adresse e-mail</div>
+            <div class="info-value">{{ p.email || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Téléphone</div>
+            <div class="info-value">{{ p.phoneNumber || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Matricule</div>
+            <div class="info-value mono">{{ p.matricule || '—' }}</div>
+          </div>
+        </div>
+
+        <div class="info-divider"></div>
+        <div class="info-card-title">
+          <span class="material-icons-round">apartment</span>
+          Affectation
+        </div>
+
+        <div class="info-grid">
+          <div class="info-item">
+            <div class="info-label">Direction</div>
+            <div class="info-value">
+              @if (p.directionCode) {
+                <span class="dir-badge">{{ p.directionCode }}</span>
+              }
+              {{ p.directionName || '—' }}
+            </div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Poste</div>
+            <div class="info-value">{{ p.posteLibelle || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Profil actif</div>
+            <div class="info-value">{{ p.profilActif?.libelle || '—' }}</div>
+          </div>
+          <div class="info-item">
+            <div class="info-label">Rôle principal</div>
+            <div class="info-value">{{ roleLabel(p.role) }}</div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Notice -->
+    <div class="compte-notice">
+      <span class="material-icons-round">info</span>
+      Pour modifier vos informations personnelles, veuillez soumettre une demande auprès du service des ressources humaines. L'administrateur système effectuera la mise à jour.
+    </div>
+
+  }
+</div>

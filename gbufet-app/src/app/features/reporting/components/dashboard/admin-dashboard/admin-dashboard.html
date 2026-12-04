@@ -1,0 +1,203 @@
+@if (loading()) {
+  <div class="loading-state">Chargement du tableau de bord…</div>
+} @else {
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       DASHBOARD ADMIN
+  ══════════════════════════════════════════════════════════════════════════ -->
+
+  <!-- KPI Admin -->
+  <div class="kpi-grid">
+
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><span class="material-icons-round">group</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Utilisateurs actifs</div>
+        <div class="kpi-value">{{ adminUsersActifs() }}</div>
+        <div class="kpi-sub">{{ adminUsersBlockes() }} désactivé(s)</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><span class="material-icons-round">apartment</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Directions</div>
+        <div class="kpi-value">{{ adminDirections().length }}</div>
+        <div class="kpi-sub">Structures actives</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon"><span class="material-icons-round">work</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Postes</div>
+        <div class="kpi-value">{{ adminPostes().length }}</div>
+        <div class="kpi-sub">Fonctions définies</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-dynamic" [style.--taux-color]="'#7c3aed'">
+      <div class="kpi-icon"><span class="material-icons-round">manage_accounts</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Rôles</div>
+        <div class="kpi-value">{{ adminRoles().length }}</div>
+        <div class="kpi-sub">Profils d'accès</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Ligne 1 : Utilisateurs & Directions -->
+  <div class="tables-row">
+
+    <!-- Utilisateurs récents -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Derniers utilisateurs créés</h3>
+        <span class="card-sub">{{ adminUsersTotal() }} au total</span>
+      </div>
+      <div class="card-body no-pad">
+        @if (adminRecentUsers().length === 0) {
+          <div class="table-empty">Aucun utilisateur.</div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Utilisateur</th>
+                  <th>Direction</th>
+                  <th>Rôle</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (u of adminRecentUsers(); track u.publicId) {
+                  <tr>
+                    <td>
+                      <div class="font-bold text-main">{{ u.lastName }} {{ u.firstName }}</div>
+                      <div class="text-xs text-muted">&#64;{{ u.username }}</div>
+                    </td>
+                    <td><span class="dir-badge">{{ u.direction.code }}</span></td>
+                    <td><span class="role-badge">{{ u.role.name }}</span></td>
+                    <td>
+                      <span class="status-dot" [class.status-active]="u.active" [class.status-blocked]="!u.active">
+                        {{ u.active ? 'Actif' : 'Bloqué' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Directions actives -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Directions actives</h3>
+        <span class="card-sub">{{ adminDirections().length }} structure(s)</span>
+      </div>
+      <div class="card-body no-pad">
+        @if (adminDirections().length === 0) {
+          <div class="table-empty">Aucune direction enregistrée.</div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Nom</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of adminDirections(); track d.publicId) {
+                  <tr>
+                    <td><span class="dir-badge">{{ d.code }}</span></td>
+                    <td class="td-lib font-bold">{{ d.name }}</td>
+                    <td>
+                      <span class="status-dot" [class.status-active]="d.active" [class.status-blocked]="!d.active">
+                        {{ d.active ? 'Active' : 'Inactive' }}
+                      </span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Ligne 2 : Rôles & Postes -->
+  <div class="tables-row tables-row-roles">
+
+    <!-- Rôles -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Profils d'accès (rôles)</h3>
+        <span class="card-sub">{{ adminRoles().length }} rôles définis</span>
+      </div>
+      <div class="card-body no-pad">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nom du rôle</th>
+                <th>Description</th>
+                <th class="text-right">Permissions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of adminRecentRoles(); track r.publicId) {
+                <tr>
+                  <td><span class="role-badge">{{ r.name }}</span></td>
+                  <td class="td-lib text-sm">{{ r.description }}</td>
+                  <td class="text-right font-bold text-primary">{{ r.permissions.length }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Postes -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Postes de travail</h3>
+        <span class="card-sub">{{ adminPostes().length }} postes</span>
+      </div>
+      <div class="card-body no-pad">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Désignation</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of adminRecentPostes(); track p.publicId) {
+                <tr>
+                  <td class="font-mono font-bold">{{ p.code }}</td>
+                  <td class="td-lib">{{ p.name }}</td>
+                  <td>
+                    <span class="status-dot" [class.status-active]="p.active" [class.status-blocked]="!p.active">
+                      {{ p.active ? 'Actif' : 'Inactif' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+}

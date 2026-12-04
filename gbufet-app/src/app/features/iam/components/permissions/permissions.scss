@@ -1,0 +1,138 @@
+/* ══ En-tête de page (même présentation que les autres écrans d'administration) ══ */
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 24px;
+}
+.page-sub { font-size: 14px; color: var(--text-muted); margin-top: 6px; }
+
+.alert-erreur {
+  display: flex; align-items: center; gap: 8px;
+  background: var(--danger-bg); border: 1px solid var(--danger-border); color: var(--danger-hover);
+  border-radius: var(--radius-md); padding: 12px 16px; margin-bottom: 16px; font-size: 14px;
+}
+
+/* ══ Mise en page : rôles à gauche, permissions à droite ══ */
+.acces-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+/* ── Liste des rôles ── */
+.roles-panel {
+  margin: 0; padding: 0; overflow: hidden;
+  position: sticky; top: calc(var(--header-height) + 16px);
+}
+/* Bandeau bleu DGTCP, liseré or : distingue le panneau des rôles des cartes de permissions */
+.roles-titre {
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: #fff; background: var(--primary); border-bottom: 3px solid var(--gold);
+  padding: 12px 16px;
+}
+.roles-liste { list-style: none; margin: 0; padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+
+.role-item {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  padding: 9px 10px; border: none; border-left: 3px solid transparent; border-radius: var(--radius-sm);
+  background: transparent; text-align: left; cursor: pointer; font: inherit; color: var(--text-main);
+  transition: background-color 0.15s;
+
+  &:hover { background: var(--bg-app); }
+  &.actif {
+    background: var(--primary-light); border-left-color: var(--primary);
+    .role-libelle { color: var(--primary); }
+    .role-compte { background: var(--primary); color: #fff; }
+  }
+}
+.role-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.role-libelle { font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.role-code { font-size: 11.5px; color: var(--text-muted); font-family: var(--font-num); letter-spacing: 0.03em; }
+.role-compte {
+  flex-shrink: 0; min-width: 26px; padding: 2px 7px; border-radius: 999px; text-align: center;
+  font-size: 12px; font-weight: 700; font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  background: var(--bg-subtle); color: var(--text-muted);
+}
+
+/* ── En-tête du rôle choisi ── */
+.droits-panel { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.role-entete { margin: 0; padding: 18px 20px; }
+.entete-haut { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.entete-titre { margin: 0; font-size: 18px; font-weight: 700; color: var(--text-main); }
+.entete-code {
+  margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--text-muted);
+  font-family: var(--font-num); letter-spacing: 0.04em; vertical-align: middle;
+}
+.entete-compte { margin-top: 4px; font-size: 13px; color: var(--text-muted); strong { color: var(--primary); } }
+.recherche { width: 280px; max-width: 100%; }
+
+.jauge { margin-top: 14px; height: 6px; border-radius: 999px; background: var(--bg-subtle); overflow: hidden; }
+.jauge-remplie { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.3s ease; }
+
+.entete-note {
+  display: flex; align-items: center; gap: 6px; margin: 12px 0 0;
+  font-size: 12.5px; color: var(--text-muted);
+  .mi { font-size: 16px; }
+}
+.entete-note-alerte { color: var(--warning); }
+
+.vide { margin: 0; padding: 24px; text-align: center; color: var(--text-muted); font-size: 14px; }
+
+/* ── Domaines ── */
+.domaines {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+.domaine { margin: 0; overflow: hidden; }
+.domaine-entete {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--bg-app);
+}
+.domaine-icone { font-size: 20px; color: var(--primary); }
+.domaine-titre { flex: 1; margin: 0; font-size: 14px; font-weight: 700; color: var(--text-main); }
+.domaine-compte {
+  font-size: 12px; font-weight: 700; font-family: var(--font-num); font-variant-numeric: tabular-nums;
+  padding: 2px 8px; border-radius: 999px; background: var(--bg-subtle); color: var(--text-muted);
+  &.non-nul { background: var(--primary-light); color: var(--primary); }
+}
+
+.droits-liste { list-style: none; margin: 0; padding: 6px; }
+.droit {
+  width: 100%; display: flex; align-items: flex-start; gap: 12px;
+  padding: 10px; border: none; border-radius: var(--radius-sm);
+  background: transparent; text-align: left; cursor: pointer; font: inherit;
+  transition: background-color 0.15s;
+
+  &:hover:not(:disabled) { background: var(--bg-app); }
+  &:disabled { cursor: progress; opacity: 0.6; }
+}
+.droit-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.droit-libelle { font-size: 13.5px; font-weight: 500; color: var(--text-main); line-height: 1.35; }
+.droit-code { font-size: 11.5px; color: var(--text-muted); font-family: var(--font-num); }
+
+/* Interrupteur (aux couleurs DGTCP) */
+.interrupteur {
+  position: relative; flex-shrink: 0; margin-top: 1px;
+  width: 36px; height: 20px; border-radius: 20px;
+  background: var(--border-strong); transition: background-color 0.2s;
+
+  .bouton {
+    position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2); transition: transform 0.2s ease;
+  }
+  &.on { background: var(--primary); .bouton { transform: translateX(16px); } }
+}
+
+/* ══ Écrans étroits : rôles au-dessus, en défilement horizontal ══ */
+@media (max-width: 900px) {
+  .acces-layout { grid-template-columns: 1fr; }
+  .roles-panel { position: static; }
+  .roles-liste { flex-direction: row; overflow-x: auto; }
+  .role-item { width: auto; white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; }
+  .role-item.actif { border-bottom-color: var(--primary); }
+  .domaines { grid-template-columns: 1fr; }
+}
+
+.loading-state { padding: 40px; text-align: center; color: var(--text-muted); font-size: 14px; }

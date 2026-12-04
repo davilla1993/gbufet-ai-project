@@ -1,0 +1,5 @@
+# Profil actif par défaut : dev. Toute la configuration est dans application-dev.yml et application-prod.yml.
+# En production, SPRING_PROFILES_ACTIVE=prod (variable d'environnement) remplace cette valeur.
+spring:
+  profiles:
+    active: prod

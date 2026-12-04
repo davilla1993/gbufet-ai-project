@@ -1,0 +1,41 @@
+Les états:
+  
+ - Plan de trésorerie par trimestre
+ - Récapitulatif des activités par service, nature, direction
+ - Disponibilité des crédits
+ - Activités hors budget
+
+
+
+REMARQUES :
+
+Nous avons eu un échange avec les équipes métier. Voici ce qui en sort:  
+Ecran d'élaboration budgétaire :
+	- remplacer le champ Trimestre par T1, T2, T3, et T4
+ 	- Bouton d'impression sur le tableau afin de pourvoir les instances en attente, les instances validées, les instances rejetées.
+Toute l'application : 
+	- gestion multi profile : ajouter le rôle OP à l'OS : dans la réalité, l'Ordonnateur principale, le DG, n'est jamais sur place pour valider les décisions. En lieu et place, l'Ordonnateur secondaire a le dernier mot. Ce qu'on voudrait faire : permettre à l'OS d'avoir les permissions de l'OP. Quand l'os se connecte, on checke s'il a aussi le rôle OP. Si oui, sa validation est le dernier niveau. Les métiers disent qu'il faut garder une flexibilité car dans le futur, on peut avoir un DG qui voudra valider lui même les décisions. Tu comprends ? Comment on peut mettre ça en place ?
+
+
+Le chef Division Finances ( CDFM ) n'a pas besoin de voir le menu http://localhost:4200/compte/releve 
+L'Agent DAM (ADAM) n'a pas besoin de voir les menus : http://localhost:4200/compte/releve, supervision (http://localhost:4200/supervision/server-logs, http://localhost:4200/supervision/audit)
+
+
+=======================================
+- Rapports budgétaires par trimestre, direction, statut et par nature de dépense 
+- L'os doit avoir une vue sur le compte fonds de réserve
+- Virement sur une même ligne entre deux trimestres (Réajustement du taux)
+- Garder un seul écran pour le reporting
+- Paramétrage système: uniquement pour l'agent DAM et le CDFM
+- Reporting pour CDFM, l'os et l'OP   
+
+http://localhost:4200/execution/amenagement, onglet "Virements de crédits" : de la manière dont on a implémenté les virements de crédit entre deux lignes, les métiers demandent qu'on fasse la même chose qui permettrait de transférer sur la même ligne un montant d'un trimestre vers un autre. Exemple : Achat de mobilier de bureau pour le trimestre 1 : 4 chaises pour un total de 15.000.000 et pour le trimestre 4: 6 chaises pour 25.000.000. Au cours du premier trimestre, on se rend compte qu'il y a encore des chaises qui viennent de se gâter. On doit en acheter 8. Le besoin est là. On veut pouvoir donc  transférer 10.000.000 du trimestre 4 vers le trimestre 1 et si possible modifier aussi les quantités mais ce ne sera pas obligatoire.   
+
+
+Formulaire d'élaboration budgétaire: on souhaite cacher les champs des trimestres et les afficher au clic sur un checkbox car on veut éviter à l'utilisateur de saisir 
+le montant symbolique 1F pour signifier que l'activité couvre tel ou tel trimestre. Par défaut, on affiche les checkboxs T1, T2, T3, T4. L'utilisateur coche T1, T2 pour signifier que l'activité est prévue pour les trimestres 1 et 2. Les champs de saisie s'affichent pour T1 et T2. L'utilisateur peut saisir ou non un montant. S'il saisit, on considère les montants saisis. Sinon, on prend 0. Dans la pratique, l'utilisateur de la direction informatique est entrain de saisir les prévisions budgétaires de sa direction pour l'année. Il saisit "Achat de mobilier de bureau : 4 chaises pour le trimestre 1 et 2 tables pour le trimestre 2". Il coche les trimestres 1 et 2 mais ne saisit aucun montant parce qu'il ne maitrise pas couts sur le marché, ce n'est pas lui ni sa direction qui s'occupe des achats. Tu comprends ? La question que je me pose: doit-on prévoir des champs quantité & prix unitaire pour chaque trimestre ?
+
+Parfait. Une dernière chose.  Dans Rapport & Reporting, on va ajouter deux sous menus : Reporting et Etats. Dans Etats, on va mettre ce qu'on a actuellement qui nous permet d'éditer les états. Dans Reporting, on va construire un écran avec des accordeon comme pour la nomenclature budgétaire et qui affiche tout. On aura les filtres exercice budgétaire, direction, trimestre. Pas d'export en PDF. Le but c'est d'afficher pas d'exporter. Pas besoin de créer de nouvelles permissions. On utilise celles déjà existantes sur le menu Rapport et Reporting. On y va ? Tu as compris ? Des questions ?
+
+
+Nous allons nous concentrer les opérations du Compte Fonds Réserve: http://localhost:4200/compte/releve. Rien de compliqué ici. Le Chef Division Consignation des Fonds (CDCF) saisit les opérations et le Trésorier Général de l'Etat ( TGE ) valide ses opérations avant que ces dernières affectent le Compte Fonds de Réserve. Normalement, ce circuit de validation était déjà mis en place. Vérifies ça !!

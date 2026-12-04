@@ -1,0 +1,25 @@
+# Profil de production : SPRING_PROFILES_ACTIVE=prod (variable d'environnement).
+server:
+  port: 8090
+
+spring:
+  application:
+    name: gbufet-admin-server
+  security:
+    user:
+      name: ${SBA_ADMIN_USER:admin}
+      # Sans valeur par défaut : le tableau de bord expose les logs et métriques du backend.
+      password: ${SBA_ADMIN_PASSWORD}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: INFO
+    de.codecentric.boot.admin: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

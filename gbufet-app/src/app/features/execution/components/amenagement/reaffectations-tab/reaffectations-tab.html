@@ -1,0 +1,246 @@
+
+<!-- Modal confirmation soumission -->
+@if (showIntraConfirm()) {
+  <dialog appModale class="modal-content" (fermer)="showIntraConfirm.set(false)" role="alertdialog" [fermableParFond]="true">
+      <div class="modal-header">
+        <h3 class="modal-title">Soumettre la réaffectation à l'OD</h3>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-intro">Vous êtes sur le point de soumettre cette réaffectation à l'Ordonnateur Délégué :</p>
+        <div class="confirm-box info-bg mb-2">
+          <strong>LIGNE :</strong> {{ selectedGroupe()?.directionCode }} — {{ selectedGroupe()?.nomenclatureCode }} ({{ selectedGroupe()?.nomenclatureLibelle }})
+        </div>
+        <div class="confirm-box danger-bg mb-1">
+          <strong>DU TRIMESTRE :</strong> {{ getTrimestreLabel(intraSourceLigne!) }}
+        </div>
+        <div class="confirm-box success-bg mb-2">
+          <strong>VERS LE TRIMESTRE :</strong> {{ getTrimestreLabel(intraCibleLigne!) }}
+        </div>
+        <div class="confirm-box primary-bg text-center">
+          <strong>MONTANT : {{ formatAmount(intraForm.get('montant')?.value) }} FCFA</strong>
+        </div>
+        <p class="text-muted text-sm confirm-note">
+          La réaffectation ne sera appliquée qu'après approbation de l'OD.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showIntraConfirm.set(false)">Annuler</button>
+        <button class="btn btn-primary" [disabled]="loadingIntra()" (click)="confirmIntraVirement()">
+          {{ loadingIntra() ? 'Soumission…' : 'Soumettre à l\'OD' }}
+        </button>
+      </div>
+    </dialog>
+}
+
+<!-- Modal formulaire nouvelle réaffectation -->
+@if (showIntraModal()) {
+  <dialog appModale class="modal-content modal-xl" (fermer)="showIntraModal.set(false)">
+      <div class="modal-header">
+        <h3 class="modal-title">Nouvelle réaffectation trimestrielle</h3>
+        <button class="btn-icon-close" (click)="showIntraModal.set(false)"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="modal-body modal-body-liste">
+        <p class="text-muted text-sm modal-intro">Transfère un montant d'un trimestre vers un autre au sein de la même ligne budgétaire. La demande sera soumise à l'OD.</p>
+
+        <div class="section-title text-primary-custom">1. Choisir la ligne budgétaire (nomenclature)</div>
+        <div class="form-group full">
+          <app-search-select ariaLabel="Ligne budgétaire" [formControl]="groupeCtrl" [items]="groupesNomenclature()" [valueFn]="groupeCle"
+                             [searchFn]="groupeTexte" ariaLabel="Ligne budgétaire" placeholder="Rechercher une nomenclature…"
+                             searchPlaceholder="Code, libellé, direction…" emptyText="Aucune ligne avec plusieurs trimestres"
+                             (selectedItem)="$event ? selectGroupe($event) : clearGroupe()">
+            <ng-template #selected let-g>
+              <span class="dir-badge">{{ g.directionCode }}</span>
+              <span class="ls-code font-mono">{{ g.nomenclatureCode }}</span>
+              <span class="ls-libelle">{{ g.nomenclatureLibelle }}</span>
+            </ng-template>
+            <ng-template #option let-g>
+              <div class="ls-opt-top">
+                <span class="ls-opt-code font-mono">{{ g.nomenclatureCode }}</span>
+                <span class="ls-opt-dispo">{{ g.lignes.length }} trimestre(s) · {{ formatAmount(g.totalPrevisionnel) }} F</span>
+              </div>
+              <div class="ls-opt-libelle">{{ g.nomenclatureLibelle }}</div>
+              <div class="ls-opt-desc text-muted text-xs">{{ g.nomActivite }}</div>
+            </ng-template>
+          </app-search-select>
+        </div>
+
+        @if (selectedGroupe()) {
+          <div class="intra-detail-card">
+            <div class="section-title">2. Ventilation par trimestre</div>
+            <table class="intra-table">
+              <thead>
+                <tr>
+                  <th>Trimestre</th>
+                  <th class="text-right">Quantité</th>
+                  <th class="text-right">Prix unitaire</th>
+                  <th class="text-right">Montant</th>
+                  <th class="text-right">Exécuté</th>
+                  <th class="text-right">Disponible</th>
+                  <th class="text-center">Source</th>
+                  <th class="text-center">Cible</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of selectedGroupe()!.lignes; track l.publicId) {
+                  <tr [class.row-source]="l.publicId === intraSourceId()"
+                      [class.row-cible]="l.publicId === intraCibleId()">
+                    <td><span class="tri-badge">{{ getTrimestreLabel(l) }}</span></td>
+                    <td class="text-right font-mono">{{ l.quantite || '-' }}</td>
+                    <td class="text-right font-mono">{{ formatAmount(l.prixUnitaire) }}</td>
+                    <td class="text-right font-mono font-bold">{{ formatAmount(l.montantPrevisionnel) }}</td>
+                    <td class="text-right font-mono">{{ formatAmount(l.montantExecute) }}</td>
+                    <td class="text-right font-mono">
+                      <span [class.text-success]="(l.montantPrevisionnel - (l.montantExecute||0)) > 0"
+                            [class.text-danger]="(l.montantPrevisionnel - (l.montantExecute||0)) <= 0">
+                        {{ formatAmount(l.montantPrevisionnel - (l.montantExecute||0)) }}
+                      </span>
+                    </td>
+                    <td class="text-center">
+                      <input type="radio" name="intraSource" [value]="l.publicId"
+                             [checked]="l.publicId === intraSourceId()" (change)="selectIntraSource(l)">
+                    </td>
+                    <td class="text-center">
+                      <input type="radio" name="intraCible" [value]="l.publicId"
+                             [checked]="l.publicId === intraCibleId()" (change)="selectIntraCible(l)">
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          @if (intraSourceId() && intraCibleId() && intraSourceId() !== intraCibleId() && !intraMemesTrimestres) {
+            <form [formGroup]="intraForm" class="intra-form">
+              <div class="intra-summary-row">
+                <div class="intra-summary-card danger-bg">
+                  <div class="intra-summary-label">Trimestre source (débiter)</div>
+                  <div class="intra-summary-val">
+                    <span class="tri-badge">{{ getTrimestreLabel(intraSourceLigne!) }}</span>
+                    <span class="font-mono font-bold">{{ formatAmount(intraDispoSource) }} F dispo</span>
+                  </div>
+                </div>
+                <div class="intra-arrow">→</div>
+                <div class="intra-summary-card success-bg">
+                  <div class="intra-summary-label">Trimestre cible (créditer)</div>
+                  <div class="intra-summary-val">
+                    <span class="tri-badge">{{ getTrimestreLabel(intraCibleLigne!) }}</span>
+                    <span class="font-mono font-bold">{{ formatAmount(intraCibleLigne!.montantPrevisionnel) }} F actuel</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="section-title section-title-espace">3. Montant à transférer</div>
+              <div class="form-group">
+                <input type="text" appMontant class="form-input text-lg font-mono font-bold"
+                       formControlName="montant" placeholder="Ex : 10 000 000">
+                @if ((intraForm.value.montant ?? 0) > intraDispoSource) {
+                  <span class="field-error" role="alert">Le montant dépasse le disponible du trimestre source.</span>
+                }
+              </div>
+
+              <div class="section-title section-title-espace">4. Ajuster les quantités (facultatif)</div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="reaffectations-tab-nouvelle-quantite-source" class="form-label">Nouvelle quantité – {{ getTrimestreLabel(intraSourceLigne!) }}
+                    <span class="text-muted text-sm">(actuel : {{ intraSourceLigne!.quantite || '-' }})</span>
+                  </label>
+                  <input id="reaffectations-tab-nouvelle-quantite-source" type="number" class="form-input font-mono" formControlName="nouvelleQuantiteSource" min="0">
+                </div>
+                <div class="form-group">
+                  <label for="reaffectations-tab-nouvelle-quantite-cible" class="form-label">Nouvelle quantité – {{ getTrimestreLabel(intraCibleLigne!) }}
+                    <span class="text-muted text-sm">(actuel : {{ intraCibleLigne!.quantite || '-' }})</span>
+                  </label>
+                  <input id="reaffectations-tab-nouvelle-quantite-cible" type="number" class="form-input font-mono" formControlName="nouvelleQuantiteCible" min="0">
+                </div>
+              </div>
+            </form>
+          } @else if (intraSourceId() || intraCibleId()) {
+            <div class="intra-hint">
+              <span class="hint-icon"><span class="material-icons-round mi">info</span></span>
+              Sélectionnez un trimestre <strong>source</strong> et un trimestre <strong>cible</strong> différents.
+              @if (intraMemesTrimestres) {
+                <span class="field-error" role="alert">Ces deux enregistrements couvrent les mêmes trimestres.</span>
+              }
+            </div>
+          }
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showIntraModal.set(false)">Annuler</button>
+        <button class="btn btn-primary" [disabled]="!intraValide || loadingIntra()" (click)="submitIntraVirement()">
+          Soumettre à l'OD pour validation
+        </button>
+      </div>
+    </dialog>
+}
+
+<!-- Liste des demandes -->
+<div class="card">
+  <div class="card-header liste-entete">
+    <div>
+      <h2 class="card-title">Demandes de réaffectation trimestrielle</h2>
+      <p class="text-muted text-sm">Historique de vos demandes de réaffectation et leur statut de validation.</p>
+    </div>
+    <button class="btn btn-primary" (click)="showIntraModal.set(true)">
+      <span class="material-icons-round icone-ajout">add</span>Nouvelle réaffectation
+    </button>
+  </div>
+  <ng-content select="[feedback]" />
+  <div class="card-body liste-corps">
+    @if (loadingReaffectations()) {
+      <div class="text-muted liste-chargement">Chargement…</div>
+    } @else if (reaffectations().length === 0) {
+      <div class="empty-state">
+        <span class="material-icons-round icone-vide">compare_arrows</span>
+        <p>Aucune demande de réaffectation soumise.</p>
+        <button class="btn btn-primary" (click)="showIntraModal.set(true)">Créer une demande</button>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Ligne budgétaire</th>
+              <th>Trimestre source (−)</th>
+              <th>Trimestre cible (+)</th>
+              <th class="text-right">Montant (FCFA)</th>
+              <th>Statut</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of reaffectations(); track r.publicId) {
+              <tr>
+                <td class="text-xs font-mono">{{ r.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td class="text-sm">
+                  <div class="font-mono text-xs">{{ r.sourceLigne?.nomenclature?.code }}</div>
+                  <div class="text-muted text-xs">{{ r.sourceLigne?.direction?.code }} · {{ r.sourceLigne?.nomenclature?.libelle }}</div>
+                </td>
+                <td class="text-sm">
+                  <span class="tri-badge">{{ getTrimestreLabelFromIds(r.sourceLigne?.trimestrePublicIds) }}</span>
+                </td>
+                <td class="text-sm">
+                  <span class="tri-badge">{{ getTrimestreLabelFromIds(r.cibleLigne?.trimestrePublicIds) }}</span>
+                </td>
+                <td class="text-right font-mono font-bold">{{ formatAmount(r.montant) }}</td>
+                <td>
+                  @if (r.statut === 'EN_ATTENTE_OD') {
+                    <span class="badge badge-warning">En attente OD</span>
+                  } @else if (r.statut === 'APPROUVE') {
+                    <span class="badge badge-success">Approuvé</span>
+                  } @else {
+                    <span class="badge badge-danger">Rejeté</span>
+                  }
+                </td>
+                <td class="text-center">
+                  <button class="btn-link text-xs" (click)="detail.emit(r)">Détails</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

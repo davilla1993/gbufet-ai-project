@@ -1,0 +1,190 @@
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.page-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.page-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 6px;
+}
+
+.modal-dialog-sm { max-width: 440px; }
+
+.confirm-text { font-size: 14px; color: var(--text-main); margin-bottom: 8px; line-height: 1.6; }
+
+
+.exercice-select {
+  width: 260px;
+  padding: 8px 12px;
+  font-size: 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  background: var(--bg-surface);
+  cursor: pointer;
+
+  &:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-light);
+  }
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 64px 24px;
+  background: var(--bg-surface);
+  border-radius: var(--radius-lg);
+  border: 1px dashed var(--border);
+
+  .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  h3 { font-size: 18px; font-weight: 600; color: var(--text-main); margin: 0 0 8px; }
+  p { color: var(--text-muted); margin-bottom: 20px; }
+}
+
+/* ── TREE ACCORDION ── */
+.nomenclature-group {
+  margin-bottom: 12px;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Ligne générique des 3 niveaux */
+.tree-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.15s;
+
+  &:hover { background: #f0f6ff; }
+
+  .tree-toggle {
+    font-size: 12px;
+    color: var(--text-muted);
+    width: 14px;
+    flex-shrink: 0;
+    transition: transform 0.2s;
+  }
+
+  .tree-code {
+    font-family: var(--font-num); font-variant-numeric: tabular-nums;
+    font-weight: 700;
+    color: var(--primary);
+    flex-shrink: 0;
+  }
+
+  .tree-label {
+    flex: 1;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tree-count {
+    font-size: 12px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+    font-style: italic;
+  }
+
+  .tree-actions {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  &:hover .tree-actions { opacity: 1; }
+}
+
+/* Niveau 1 — Chapitre */
+.tree-row.level-1 {
+  padding: 14px 20px;
+  background: #EBF2F9;
+  border-bottom: 1px solid var(--border);
+
+  .tree-code { font-size: 15px; min-width: 40px; }
+  .tree-label { font-size: 14px; font-weight: 600; }
+  .tree-actions { opacity: 1; } /* toujours visible au niveau 1 */
+}
+
+/* Niveau 2 — Article */
+.tree-row.level-2 {
+  padding: 10px 20px 10px 44px;
+  border-bottom: 1px solid var(--bg-subtle);
+
+  .tree-code { font-size: 13px; min-width: 56px; color: var(--info); }
+  .tree-label { font-size: 13px; font-weight: 500; }
+}
+
+/* Niveau 3 — Paragraphe */
+.tree-row.level-3 {
+  padding: 8px 20px 8px 80px;
+  border-bottom: 1px solid var(--bg-app);
+  cursor: default;
+
+  .tree-code { font-size: 12px; min-width: 70px; color: var(--text-muted); }
+  .tree-label { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+}
+
+.tree-article-block {
+  border-bottom: 1px solid var(--bg-subtle);
+  &:last-child { border-bottom: none; }
+}
+
+.tree-empty {
+  padding: 10px 20px 10px 44px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tree-empty-3 {
+  padding-left: 80px;
+}
+
+/* Modal */
+
+.modal-dialog { max-width: 500px; }
+
+.modal-content { margin-bottom: 0; }
+
+
+
+/* ── Icônes de boutons, chargement, ligne sans déploiement ── */
+.material-icons-round.icon-18 { font-size: 18px; }
+.icon-plus { font-size: 16px; margin-right: 4px; line-height: 1; }
+.card.nomenclature-chargement { padding: 32px; text-align: center; color: var(--text-muted); }
+.tree-row .tree-toggle.tree-toggle-vide { visibility: hidden; }
+
+/* ── Fenêtre des versions ── */
+.modal-dialog.modal-versions { max-width: 800px; }
+.versions-toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.versions-actions { display: flex; gap: 8px; justify-content: flex-end; }

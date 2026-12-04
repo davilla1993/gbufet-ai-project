@@ -1,0 +1,104 @@
+<div class="auth-page">
+  <div class="auth-card">
+
+    <!-- Logo / En-tête -->
+    <div class="auth-header">
+      <div class="auth-logo">
+        <span class="material-icons-round">lock</span>
+      </div>
+      <h1>Double authentification</h1>
+      <p class="auth-subtitle">
+        Un code à 6 chiffres a été envoyé à<br>
+        <strong>{{ maskedEmail() ?? 'votre adresse email' }}</strong>
+      </p>
+    </div>
+
+    <!-- Inputs OTP -->
+    <div class="otp-section">
+      <div class="otp-inputs" (paste)="onPaste($event)">
+        @for (digit of digits(); track $index) {
+          <input
+            type="text"
+            inputmode="numeric"
+            maxlength="1"
+            [id]="'otp-' + $index"
+            [value]="digit"
+            [class.filled]="digit"
+            [disabled]="loading() || isExpired || sessionClosed()"
+            (input)="onDigitInput($event, $index)"
+            (keydown)="onDigitKeydown($event, $index)"
+          />
+        }
+      </div>
+
+      <!-- Compte à rebours -->
+      @if (!sessionClosed()) {
+      <div class="timer" [class.expired]="isExpired">
+        <span class="material-icons-round">schedule</span>
+        @if (!isExpired) {
+          Code valide encore <strong>{{ timeDisplay }}</strong>
+        } @else {
+          <strong>Le code a expiré.</strong> Veuillez en demander un nouveau.
+        }
+      </div>
+      }
+    </div>
+
+    <!-- Erreur -->
+    @if (error()) {
+      <div class="auth-error">
+        <span class="material-icons-round">error_outline</span>
+        {{ error() }}
+      </div>
+    }
+
+    <!-- Message de renvoi -->
+    @if (resendMsg()) {
+      <div class="auth-success">
+        <span class="material-icons-round">check_circle</span>
+        {{ resendMsg() }}
+      </div>
+    }
+
+    <!-- Actions -->
+    <div class="auth-actions">
+      <button
+        class="btn-verify"
+        [disabled]="code.length !== 6 || loading() || isExpired || sessionClosed()"
+        (click)="submit()"
+      >
+        @if (loading()) {
+          <span class="material-icons-round spin">autorenew</span>
+          Vérification…
+        } @else {
+          <span class="material-icons-round">verified_user</span>
+          Vérifier le code
+        }
+      </button>
+
+      <button
+        class="btn-resend"
+        [disabled]="resending() || resendIn() > 0 || sessionClosed()"
+        (click)="resend()"
+      >
+        @if (resending()) {
+          <span class="material-icons-round spin">autorenew</span>
+          Envoi…
+        } @else {
+          <span class="material-icons-round">refresh</span>
+          Renvoyer le code
+          @if (resendIn() > 0 && !sessionClosed()) {
+            ({{ resendIn() }} s)
+          }
+        }
+      </button>
+    </div>
+
+    <!-- Retour connexion -->
+    <button class="btn-back" [class.btn-back-highlight]="sessionClosed()" (click)="backToLogin()">
+      <span class="material-icons-round">arrow_back</span>
+      Retour à la connexion
+    </button>
+
+  </div>
+</div>

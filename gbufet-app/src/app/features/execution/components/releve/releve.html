@@ -1,0 +1,336 @@
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- VUE RELEVÉ                                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+@if (vue() === 'list' && ecran.canRead()) {
+
+  <div class="screen-only">
+    <div class="page-header">
+    <div>
+      <h1 class="page-title">Compte Fonds d'Équipement</h1>
+      <div class="page-sub">Relevé et historique des opérations du compte Fonds d'Équipement</div>
+    </div>
+    <div class="page-actions">
+      <select class="form-input sel" aria-label="Exercice" [ngModel]="ecran.selectedExerciceId()" (ngModelChange)="ecran.changerExercice($event)">
+        <option value="">— Sélectionner un exercice —</option>
+        @for (ex of ecran.exercices(); track ex.publicId) {
+          <option [value]="ex.publicId">{{ ex.annee }} – {{ ex.libelle }}</option>
+        }
+      </select>
+      <button class="btn btn-outline" [disabled]="!ecran.selectedExerciceId()" (click)="imprimerReleve()">
+        <span class="material-icons-round mi">print</span> Imprimer le relevé
+      </button>
+      @if (ecran.canCreateOperation()) {
+        <button class="btn btn-primary" [disabled]="!ecran.selectedExerciceId()" (click)="openForm()"><span class="material-icons-round mi" aria-hidden="true">add</span> Nouvelle opération</button>
+      }
+    </div>
+  </div>
+
+
+
+  <!-- Onglets -->
+  <div class="tabs-container" role="tablist" aria-label="Opérations du compte">
+    <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'PENDING'" [class.active]="ecran.activeTab() === 'PENDING'" (click)="ecran.changerOnglet('PENDING')">
+      Instances en attente
+      @if (ecran.totalEnAttente() > 0) {
+        <span class="tab-badge" [attr.aria-label]="ecran.totalEnAttente() + ' en attente'">{{ ecran.totalEnAttente() }}</span>
+      }
+    </button>
+    <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'REJECTED'" [class.active]="ecran.activeTab() === 'REJECTED'" (click)="ecran.changerOnglet('REJECTED')">Opérations rejetées</button>
+    <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'VALIDATED'" [class.active]="ecran.activeTab() === 'VALIDATED'" (click)="ecran.changerOnglet('VALIDATED')">Relevé du compte</button>
+  </div>
+
+  <!-- Panneau de filtres -->
+  <div class="filter-panel">
+    <div class="filter-row">
+      <div class="filter-group">
+        <label for="releve-date-debut" class="filter-label">Date début</label>
+        <input id="releve-date-debut" type="date" class="form-input filter-input" [(ngModel)]="ecran.filtres.dateDebut">
+      </div>
+      <div class="filter-group">
+        <label for="releve-date-fin" class="filter-label">Date fin</label>
+        <input id="releve-date-fin" type="date" class="form-input filter-input" [(ngModel)]="ecran.filtres.dateFin">
+      </div>
+      <div class="filter-group">
+        <label for="releve-type" class="filter-label">Type d'opération</label>
+        <select id="releve-type" class="form-input filter-input" [(ngModel)]="ecran.filtres.type">
+          <option value="">Tous</option>
+          <option value="CREDIT">Crédit</option>
+          <option value="DEBIT">Débit</option>
+        </select>
+      </div>
+      <div class="filter-actions">
+        <button class="btn btn-primary btn-sm" (click)="ecran.charger(0)">Appliquer</button>
+        <button class="btn btn-ghost btn-sm" (click)="ecran.reinitialiserFiltres()">Réinitialiser</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Retour d'action — au-dessus du tableau -->
+  @if (ecran.actionSuccess()) {
+    <div class="feedback-banner feedback-success" role="status">
+      <span class="material-icons-round">check_circle</span>
+      <span class="feedback-text">{{ ecran.actionSuccess() }}</span>
+      <button type="button" class="feedback-close" (click)="ecran.actionSuccess.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+  @if (ecran.actionError()) {
+    <div class="feedback-banner feedback-error" role="alert">
+      <span class="material-icons-round">error</span>
+      <span class="feedback-text">{{ ecran.actionError() }}</span>
+      <button type="button" class="feedback-close" (click)="ecran.actionError.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+
+  <!-- Décisions du TGE sur les dépassements de solde (recréé au changement d'exercice) -->
+  @if (ecran.canAuthorizeOverdraft() && ecran.activeTab() !== 'VALIDATED') {
+    <!-- Demandes à décider : onglet « en attente » ; refus passés : onglet « rejetées » -->
+    <!-- recréé au changement d'exercice ou d'onglet (chacun charge sa liste) -->
+    @for (cle of [ecran.selectedExerciceId() + '|' + ecran.activeTab()]; track cle) {
+      @let exId = ecran.selectedExerciceId();
+      @if (exId) {
+        <app-depassements-panel [exercicePublicId]="exId" [solde]="ecran.compte()?.solde ?? 0"
+                                [vue]="ecran.activeTab() === 'PENDING' ? 'demandes' : 'refus'"
+                                (succes)="ecran.notifierSucces($event)" (erreur)="ecran.actionError.set($event)"
+                                (decided)="ecran.charger(0)" />
+      }
+    }
+  }
+
+  <!-- Barre d'actions sur la sélection : toujours visible là où l'on peut cocher -->
+  @if (ecran.selectionActive()) {
+    <app-releve-actions [selectedCount]="ecran.selectedIds().length" [totaux]="ecran.totauxSelection()"
+                        [canSubmit]="ecran.canSubmit()" [canValidate]="ecran.canValidate()"
+                        (submit)="submitSelected()" (validate)="validateSelected()" (reject)="rejectSelected()" />
+  }
+
+  <app-operations-table
+    [operations]="ecran.operations()"
+    [loading]="ecran.listLoading()"
+    [exerciceChoisi]="!!ecran.selectedExerciceId()"
+    [activeTab]="ecran.activeTab()"
+    [approbateur]="ecran.canValidate()"
+    [selectionActive]="ecran.selectionActive()"
+    [selectableIds]="ecran.selectableIds()"
+    [selectedIds]="ecran.selectedIdSet()"
+    [editableIds]="ecran.editableIds()"
+    [page]="ecran.currentPage()"
+    [totalPages]="ecran.totalPages()"
+    (toggleSelect)="ecran.toggleSelect($event)"
+    (toggleSelectAll)="ecran.toggleSelectAll()"
+    (edit)="openForm($event)"
+    (remove)="askDeleteOperation($event)"
+    (detail)="operationDetail.set($event)"
+    (pageChange)="ecran.charger($event)" />
+
+  <!-- Détail d'une opération (motif de rejet complet, soldes, référence) -->
+  @if (operationDetail(); as op) {
+    <dialog appModale class="modal-dialog" (fermer)="operationDetail.set(null)" [fermableParFond]="true">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon" [class.bg-danger-light]="op.statutCode === 'FR3B'" [class.bg-info-light]="op.statutCode !== 'FR3B'">
+            <span class="material-icons-round mi" aria-hidden="true">{{ op.statutCode === 'FR3B' ? 'block' : 'receipt_long' }}</span>
+          </div>
+          <div>
+            <h3 class="modal-title">Détail de l'opération</h3>
+            <p class="modal-sub">{{ op.dateOperation | date:'dd/MM/yyyy' }} — {{ op.typeOperation === 'CREDIT' ? 'Crédit' : 'Débit' }}</p>
+          </div>
+          <button type="button" class="btn-close" aria-label="Fermer" (click)="operationDetail.set(null)"><span class="material-icons-round mi" aria-hidden="true">close</span></button>
+        </div>
+        <div class="modal-body">
+          <dl class="detail-operation">
+            <dt>Libellé</dt><dd>{{ op.libelle }}</dd>
+            <dt>Référence</dt><dd class="font-mono">{{ op.reference || '—' }}</dd>
+            <dt>Montant</dt><dd class="font-mono font-bold">{{ formatAmount(op.montant) }} FCFA</dd>
+            @if (op.statutCode === 'FR3A') {
+              <dt>Solde avant</dt><dd class="font-mono">{{ formatAmount(op.soldeAvant) }} FCFA</dd>
+              <dt>Solde après</dt><dd class="font-mono" [class.montant-negatif]="(op.soldeApres ?? 0) < 0">{{ formatAmount(op.soldeApres) }} FCFA</dd>
+            }
+          </dl>
+          @if (op.motifRejet) {
+            <div class="detail-motif" role="note">
+              <div class="detail-motif-titre">Motif du rejet</div>
+              <p>{{ op.motifRejet }}</p>
+            </div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" (click)="operationDetail.set(null)">Fermer</button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- Modal de confirmation de suppression -->
+  @if (showDeleteConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelDeleteConfirm()" role="alertdialog" [fermableParFond]="true">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-danger-light"><span class="material-icons-round mi">delete</span></div>
+          <div>
+            <h3 class="modal-title">Supprimer l'opération</h3>
+            <p class="modal-sub">Cette action est irréversible.</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="modal-texte">
+            Êtes-vous sûr de vouloir supprimer l'opération en brouillon suivante ?
+          </p>
+          <div class="confirm-grid confirm-grid-espace">
+            <div class="confirm-item">
+              <span class="confirm-label">Libellé</span>
+              <span class="confirm-val confirm-val-danger">{{ deletingOperationLibelle() }}</span>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelDeleteConfirm()">Annuler</button>
+          <button class="btn btn-danger" (click)="confirmDelete()">Confirmer la suppression</button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- Modal de confirmation de rejet -->
+  @if (showRejectModal()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelReject()" [occupee]="ecran.rejecting()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-danger-light"><span class="material-icons-round mi">close</span></div>
+          <div>
+            <h3 class="modal-title">Motif du rejet</h3>
+            <p class="modal-sub">Le motif est obligatoire et sera consigné dans l'historique de l'opération.</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          @let op = ecran.operationToReject();
+          @if (op) {
+            <div class="rejet-apercu">
+              <span class="text-sm text-main">{{ op.libelle }}</span>
+              <div class="rejet-apercu-ligne">
+                <span class="text-xs text-muted font-mono">{{ op.reference || 'Sans référence' }}</span>
+                <span class="font-mono font-bold text-danger">{{ op.typeOperation === 'CREDIT' ? '+' : '-' }}{{ formatAmount(op.montant) }} FCFA</span>
+              </div>
+            </div>
+          }
+          <div class="form-group">
+            <label for="releve-motif-rejet" class="form-label">Motif du rejet <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="releve-motif-rejet" aria-required="true" class="form-input" rows="4" [(ngModel)]="motifRejet" maxlength="500"
+                      aria-describedby="releve-motif-compteur"
+                      placeholder="Expliquez précisément la raison du rejet…"></textarea>
+            <span class="text-xs text-muted" id="releve-motif-compteur">{{ motifRejet.length }} / 500 caractères</span>
+            @if (motifError()) {
+              <div class="field-error motif-erreur" role="alert">{{ motifError() }}</div>
+            }
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelReject()">Annuler</button>
+          <button class="btn btn-danger" [disabled]="!motifRejet.trim() || ecran.rejecting()" (click)="confirmReject()">
+            @if (ecran.rejecting()) { Rejet en cours… } @else { Confirmer le rejet }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- Modal de confirmation de soumission -->
+  @if (showSubmitConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelSubmit()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.submitting()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon"><span class="material-icons-round mi" aria-hidden="true">send</span></div>
+          <div>
+            <h3 class="modal-title" id="soumission-titre">Soumettre les opérations</h3>
+            <p class="modal-sub">Confirmez la soumission de {{ ecran.selectedIds().length }} opération(s).</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="validation-recap">
+            <div class="recap-ligne">
+              <span class="recap-libelle">Opérations sélectionnées</span>
+              <span class="recap-valeur">{{ ecran.selectedIds().length }}</span>
+            </div>
+            <div class="recap-totaux">
+              <div class="recap-total">
+                <span class="recap-libelle">Total crédits</span>
+                <span class="font-mono font-bold recap-montant val-credit">{{ formatAmount(ecran.totauxSelection().credits) }} FCFA</span>
+              </div>
+              <div class="recap-total">
+                <span class="recap-libelle">Total débits</span>
+                <span class="font-mono font-bold recap-montant val-debit">{{ formatAmount(ecran.totauxSelection().debits) }} FCFA</span>
+              </div>
+            </div>
+          </div>
+          <p class="modal-texte">Une fois soumises, ces opérations ne pourront plus être modifiées.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" [disabled]="ecran.submitting()" (click)="cancelSubmit()">Annuler</button>
+          <button class="btn btn-primary" [disabled]="ecran.submitting()" (click)="confirmSubmit()">
+            @if (ecran.submitting()) { Soumission en cours… } @else { Soumettre }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- Modal de confirmation de validation -->
+  @if (showValidateConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelValidate()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.validating()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-success-light"><span class="material-icons-round mi">check</span></div>
+          <div>
+            <h3 class="modal-title">Valider les opérations</h3>
+            <p class="modal-sub">Confirmez la validation de {{ ecran.selectedIds().length }} opération(s).</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="modal-texte">
+            Êtes-vous sûr de vouloir valider les opérations sélectionnées et impacter définitivement le solde du compte fonds d'équipement ?
+          </p>
+          
+          <div class="validation-recap">
+            <div class="recap-ligne">
+              <span class="recap-libelle">Opérations sélectionnées</span>
+              <span class="recap-valeur">{{ ecran.selectedIds().length }}</span>
+            </div>
+            <div class="recap-totaux">
+              <div class="recap-total">
+                <span class="recap-libelle">Total crédits</span>
+                <span class="font-mono font-bold recap-montant val-credit">{{ formatAmount(ecran.totauxSelection().credits) }} FCFA</span>
+              </div>
+              <div class="recap-total">
+                <span class="recap-libelle">Total débits</span>
+                <span class="font-mono font-bold recap-montant val-debit">{{ formatAmount(ecran.totauxSelection().debits) }} FCFA</span>
+              </div>
+            </div>
+          </div>
+
+          <p class="validation-avertissement">
+            <span class="material-icons-round mi">warning</span> Cette action est irréversible et mettra à jour le solde du compte immédiatement.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" [disabled]="ecran.validating()" (click)="cancelValidate()">Annuler</button>
+          <button class="btn btn-primary" [disabled]="ecran.validating()" (click)="confirmValidate()">
+            @if (ecran.validating()) { Validation en cours… } @else { Confirmer la validation }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  </div> <!-- /screen-only -->
+
+  <!-- Relevé officiel imprimé (masqué à l'écran) -->
+  <app-releve-print [compte]="ecran.compte()" [operations]="ecran.operations()" [activeTab]="ecran.activeTab()" />
+}
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- VUE FORMULAIRE                                                         -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+@if (vue() === 'form') {
+  <app-operation-form [exercicePublicId]="ecran.selectedExerciceId()" [operation]="editingOperation()"
+                      [solde]="ecran.compte()?.solde ?? null"
+                      (saved)="onOperationSaved($event)" (closed)="backToList()" />
+}

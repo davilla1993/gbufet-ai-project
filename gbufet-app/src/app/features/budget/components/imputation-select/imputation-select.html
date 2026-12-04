@@ -1,0 +1,8 @@
+<div class="imputation">
+  <app-search-select ariaLabel="Article" [formControl]="articleCtrl" [items]="articles()" [valueFn]="nomId" [labelFn]="nomLabel"
+                     ariaLabel="Article" placeholder="Choisir l'article…" (selectedItem)="onArticleChange()" />
+  <app-search-select ariaLabel="Paragraphe" [formControl]="paragrapheCtrl" [items]="paragraphes()" [valueFn]="nomId" [labelFn]="nomLabel"
+                     ariaLabel="Paragraphe" placeholder="Choisir le paragraphe…" (selectedItem)="onParagrapheChange()" />
+  <app-search-select ariaLabel="Ligne budgétaire" [formControl]="ligneCtrl" [items]="lignes()" [valueFn]="nomId" [labelFn]="nomLabel"
+                     ariaLabel="Ligne" placeholder="Choisir la ligne…" [invalid]="invalid()" />
+</div>

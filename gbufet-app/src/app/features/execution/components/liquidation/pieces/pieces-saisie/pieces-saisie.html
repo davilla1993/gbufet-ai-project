@@ -1,0 +1,31 @@
+<div class="pieces">
+  @for (piece of piecesAffichees(); track piece.valeur) {
+    <app-bloc-piece
+      [piece]="piece"
+      [idPrefixe]="'piece-' + piece.valeur"
+      [controleNumero]="controle(piece)"
+      [fichierEnregistre]="fichierEnregistre(piece.valeur)"
+      [fichierEnAttente]="fichierEnAttente(piece.valeur)"
+      (fichierChoisi)="choisirFichier(piece.valeur, $event)"
+      (retirerFichier)="retirerFichier(piece.valeur)"
+      (retirerPiece)="retirerPiece(piece)"
+      (telecharger)="telecharger($event)" />
+  }
+
+  @if (piecesDisponibles().length > 0) {
+    <div class="form-group ajout">
+      <label for="pieces-ajout" class="form-label">
+        {{ piecesAffichees().length ? 'Ajouter une autre pièce' : 'Ajouter une pièce' }} <span class="text-muted">(facultatif)</span>
+      </label>
+      <select id="pieces-ajout" class="form-input" (change)="ajouterPiece($any($event.target).value); $any($event.target).value = ''">
+        <option value="" selected>Choisir le type de pièce…</option>
+        @for (p of piecesDisponibles(); track p.valeur) {
+          <option [value]="p.valeur">{{ p.libelle }}</option>
+        }
+      </select>
+    </div>
+  }
+</div>
+@if (erreur()) {
+  <span class="field-error" role="alert">{{ erreur() }}</span>
+}

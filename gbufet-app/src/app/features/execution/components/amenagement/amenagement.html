@@ -1,0 +1,84 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Aménagement budgétaire</h1>
+    <div class="page-sub">Virements de crédits et réaffectations trimestrielles soumis à validation de l'Ordonnateur Délégué.</div>
+  </div>
+  <div class="page-actions">
+    <div class="filter-group-horizontal">
+      <select class="exercice-select" [(ngModel)]="selectedExerciceId" (change)="onExerciceChange()">
+        @for (ex of exercices(); track ex.publicId) {
+          <option [value]="ex.publicId">{{ ex.annee }} – {{ ex.libelle }}</option>
+        }
+      </select>
+    </div>
+  </div>
+</div>
+
+<!-- Onglets -->
+<div class="tabs-container" role="tablist">
+  @if (canSoumettre) {
+    <button class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'VIREMENTS'" [class.active]="activeTab() === 'VIREMENTS'" (click)="setTab('VIREMENTS')">
+      VIREMENTS DE CRÉDITS
+    </button>
+    <button class="tab-btn" role="tab" [attr.aria-selected]="activeTab() === 'INTRA_LIGNE'" [class.active]="activeTab() === 'INTRA_LIGNE'" (click)="setTab('INTRA_LIGNE')">
+      RÉAFFECTATION TRIMESTRIELLE
+    </button>
+  }
+  @if (canValider) {
+    <button class="tab-btn tab-btn-validation" role="tab" [attr.aria-selected]="activeTab() === 'VALIDATION'" [class.active]="activeTab() === 'VALIDATION'" (click)="setTab('VALIDATION')">
+      VALIDATION OD
+    </button>
+  }
+</div>
+
+<!-- Retour d'action — inséré dans chaque onglet, sous l'en-tête de carte (boutons) et au-dessus du tableau -->
+<ng-template #feedback>
+  @if (successMessage()) {
+    <div class="feedback-banner feedback-success in-card" role="status">
+      <span class="material-icons-round">check_circle</span>
+      <span class="feedback-text">{{ successMessage() }}</span>
+      <button type="button" class="feedback-close" (click)="successMessage.set('')" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+  @if (errorMessage()) {
+    <div class="feedback-banner feedback-error in-card" role="alert">
+      <span class="material-icons-round">error</span>
+      <span class="feedback-text">{{ errorMessage() }}</span>
+      <button type="button" class="feedback-close" (click)="errorMessage.set('')" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+</ng-template>
+
+<!-- Modal détail (commun VIREMENTS + INTRA_LIGNE) -->
+@if (selectedDetail()) {
+  <app-amenagement-detail-modal [amenagement]="selectedDetail()!" (closed)="selectedDetail.set(null)" />
+}
+
+<div class="contenu-amenagement">
+
+  <!-- Onglets : un composant chacun, recréé quand l'exercice change -->
+  @for (exId of [selectedExerciceId]; track exId) {
+    @if (exId && activeTab() === 'VIREMENTS') {
+      <app-virements-tab [exercicePublicId]="exId" [lignes]="lignes()"
+                         (succes)="afficherSucces($event)" (erreur)="errorMessage.set($event)"
+                         (detail)="selectedDetail.set($event)">
+        <ng-container ngProjectAs="[feedback]" [ngTemplateOutlet]="feedback" />
+      </app-virements-tab>
+    }
+    @if (exId && activeTab() === 'INTRA_LIGNE') {
+      <app-reaffectations-tab [exercicePublicId]="exId" [lignes]="lignes()" [trimestres]="trimestres()"
+                              (succes)="afficherSucces($event)" (erreur)="errorMessage.set($event)"
+                              (detail)="selectedDetail.set($event)">
+        <ng-container ngProjectAs="[feedback]" [ngTemplateOutlet]="feedback" />
+      </app-reaffectations-tab>
+    }
+    @if (exId && activeTab() === 'VALIDATION') {
+      <app-validation-tab [exercicePublicId]="exId"
+                          (succes)="afficherSucces($event)" (erreur)="errorMessage.set($event)"
+                          (detail)="selectedDetail.set($event)" (applique)="loadReferentiels()">
+        <ng-container ngProjectAs="[feedback]" [ngTemplateOutlet]="feedback" />
+      </app-validation-tab>
+    }
+  }
+
+</div>

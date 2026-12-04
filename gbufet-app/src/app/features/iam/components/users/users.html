@@ -1,0 +1,195 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Utilisateurs</h1>
+    <div class="page-sub">Administration des accès, rôles et structures rattachées.</div>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" (click)="openForm()">
+      <span class="material-icons-round mi" aria-hidden="true">add</span> Nouvel utilisateur
+    </button>
+  </div>
+</div>
+
+<div>
+  <div class="filter-bar" [formGroup]="ecran.filterForm">
+    <input class="filter-input filter-search" type="search" formControlName="search"
+           placeholder="Rechercher : nom, prénom, identifiant, matricule, email…" />
+    <select class="filter-input" formControlName="rolePublicId">
+      <option value="">Tous les rôles</option>
+      @for (r of ecran.roles(); track r.publicId) {
+        <option [value]="r.publicId">{{ r.name }}</option>
+      }
+    </select>
+    <select class="filter-input" formControlName="directionPublicId">
+      <option value="">Toutes les directions</option>
+      @for (d of ecran.directions(); track d.publicId) {
+        <option [value]="d.publicId">{{ d.code }}</option>
+      }
+    </select>
+    <select class="filter-input" formControlName="etat">
+      <option value="">Tous les états</option>
+      <option value="ACTIF">Actifs</option>
+      <option value="DESACTIVE">Bloqués</option>
+      <option value="VERROUILLE">Verrouillés</option>
+    </select>
+    @if (ecran.hasFilters) {
+      <button class="btn btn-ghost btn-sm" type="button" (click)="ecran.resetFilters()">↺ Réinitialiser</button>
+    }
+    <span class="filter-count text-sm text-muted">{{ ecran.totalElements() }} utilisateur(s)</span>
+  </div>
+
+  <div class="card">
+    <div class="card-body no-pad">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Utilisateur</th>
+              <th>Matricule</th>
+              <th>E-mail / téléphone</th>
+              <th>Structure / poste</th>
+              <th>Rôle</th>
+              <th>Statut</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (ecran.loading()) {
+              <tr><td colspan="7" class="text-center text-muted cell-message">Chargement…</td></tr>
+            } @else {
+              @if (ecran.users().length === 0) {
+                <tr><td colspan="7" class="text-muted cell-message">
+                  {{ ecran.hasFilters ? 'Aucun utilisateur ne correspond à ces critères.' : 'Aucun utilisateur.' }}
+                </td></tr>
+              }
+              @for (u of ecran.users(); track u.publicId) {
+                <tr>
+                  <td>
+                    <div class="font-bold text-main">{{ u.lastName }} {{ u.firstName }}</div>
+                    <div class="text-xs text-muted">@{{ u.username }}</div>
+                  </td>
+                  <td class="font-mono">{{ u.matricule }}</td>
+                  <td>
+                    <div class="text-sm">{{ u.email }}</div>
+                    <div class="text-xs text-muted">{{ u.phoneNumber }}</div>
+                  </td>
+                  <td>
+                    <div class="text-sm font-medium">{{ u.direction.code }}</div>
+                    <div class="text-xs text-muted">{{ u.poste.name }}</div>
+                  </td>
+                  <td>
+                    <span class="badge badge-secondary">{{ u.role.name }}</span>
+                    @for (r of (u.additionalRoles || []); track r.publicId) {
+                      <span class="badge badge-delegation" title="Rôle délégué">+{{ r.name }}</span>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [class.badge-success]="u.active" [class.badge-danger]="!u.active">
+                      {{ u.active ? 'Actif' : 'Bloqué' }}
+                    </span>
+                    @if (u.locked) {
+                      <span class="badge badge-warning" title="Mots de passe incorrects répétés">
+                        Verrouillé jusqu'à {{ u.lockedUntil | date:'dd/MM/yyyy HH:mm' }}
+                      </span>
+                    }
+                  </td>
+                  <td class="text-right actions-cell">
+                    @if (estProtege(u)) {
+                      <span class="badge badge-info" title="Le compte de l'auditeur ne se modifie pas depuis l'application : il contrôle les actions de l'administration">
+                        <span class="material-icons-round mi">shield</span> Protégé
+                      </span>
+                    } @else {
+                    @if (u.locked) {
+                      <button class="btn btn-outline btn-sm" (click)="ecran.unlock(u)" title="Lever le verrouillage dû aux mots de passe incorrects">Déverrouiller</button>
+                    }
+                    <button class="btn btn-ghost btn-sm" (click)="openForm(u)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                    @if (!ecran.estPropreCompte(u)) {
+                      <button class="btn btn-ghost btn-sm" (click)="ecran.toggleStatus(u)" [title]="u.active ? 'Bloquer' : 'Débloquer'">
+                        <span class="material-icons-round mi">{{ u.active ? 'lock' : 'lock_open' }}</span>
+                      </button>
+                      <button class="btn btn-ghost btn-sm" (click)="ecran.openResetModal(u)" title="Réinitialiser le mot de passe"><span class="material-icons-round mi">key</span></button>
+                    }
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-footer">
+         <button class="btn btn-outline btn-sm" [disabled]="(ecran.currentPage() || 0) === 0" (click)="ecran.charger((ecran.currentPage() || 0) - 1)">Précédent</button>
+         <span class="text-sm text-muted">Page {{ (ecran.currentPage() || 0) + 1 }} sur {{ ecran.totalPages() || 1 }}</span>
+         <button class="btn btn-outline btn-sm" [disabled]="(ecran.currentPage() || 0) >= ecran.totalPages() - 1 || ecran.totalPages() <= 1" (click)="ecran.charger((ecran.currentPage() || 0) + 1)">Suivant</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+@if (formOpen()) {
+  <app-user-form [user]="formUser()" [roles]="ecran.roles()" [directions]="ecran.directions()"
+                 [postes]="ecran.postes()" (fermer)="closeForm()" />
+}
+
+<!-- Modal Confirmation générique -->
+@if (ecran.confirmModal()) {
+  <dialog appModale class="modal-dialog modal-sm" (fermer)="ecran.confirmModal.set(null)" role="alertdialog" [fermableParFond]="true">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">{{ ecran.confirmModal()!.title }}</h3>
+        <button class="btn btn-ghost btn-close" (click)="ecran.confirmModal.set(null)"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <p class="modal-texte modal-texte-confirmation"
+           [innerHTML]="ecran.confirmModal()!.message"></p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="ecran.confirmModal.set(null)">Annuler</button>
+        <button type="button" class="btn btn-primary" (click)="ecran.confirmModal()!.action(); ecran.confirmModal.set(null)">
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </dialog>
+}
+
+<!-- Modal Réinitialisation MDP -->
+@if (ecran.resetModalUser()) {
+  <dialog appModale class="modal-dialog modal-sm" (fermer)="ecran.closeResetModal()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.resetLoading()">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">Réinitialiser le mot de passe</h3>
+        <button class="btn btn-ghost btn-close" (click)="ecran.closeResetModal()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+
+        @if (!ecran.resetSentTo()) {
+          <p class="modal-texte modal-texte-reset">
+            Un mot de passe provisoire sera généré et envoyé par email à
+            <strong>{{ ecran.resetModalUser()?.firstName }} {{ ecran.resetModalUser()?.lastName }}</strong>
+            ({{ ecran.resetModalUser()?.email }}). Son mot de passe actuel cessera de fonctionner et il devra
+            choisir un nouveau mot de passe à sa prochaine connexion.
+          </p>
+          @if (ecran.resetError()) {
+            <div class="modal-error" role="alert">{{ ecran.resetError() }}</div>
+          }
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" (click)="ecran.closeResetModal()">Annuler</button>
+            <button type="button" class="btn btn-primary" (click)="ecran.confirmReset()" [disabled]="ecran.resetLoading()">
+              @if (ecran.resetLoading()) { Envoi… } @else if (ecran.resetError()) { Réessayer } @else { Réinitialiser et envoyer }
+            </button>
+          </div>
+        } @else {
+          <p class="modal-texte modal-texte-envoye">
+            <span class="material-icons-round mi">check_circle</span> Mot de passe provisoire envoyé à <strong>{{ ecran.resetSentTo() }}</strong>.
+          </p>
+          <div class="modal-footer modal-footer-envoye">
+            <button type="button" class="btn btn-primary" (click)="ecran.closeResetModal()">Fermer</button>
+          </div>
+        }
+
+      </div>
+    </div>
+  </dialog>
+}

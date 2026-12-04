@@ -1,0 +1,111 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Directions</h1>
+    <div class="page-sub">Gestion de l'organigramme et des structures administratives.</div>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" (click)="openModal()">
+      <span class="material-icons-round mi" aria-hidden="true">add</span> Nouvelle direction
+    </button>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <div class="card-body no-pad">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-code">Code</th>
+              <th>Nom de la structure</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="3" class="cell-message">Chargement en cours…</td></tr>
+            } @else if (directions().length === 0) {
+              <tr><td colspan="3" class="cell-message">Aucune direction trouvée</td></tr>
+            } @else {
+              @for (d of directions(); track d.publicId) {
+                <tr>
+                  <td class="font-mono font-bold">{{ d.code }}</td>
+                  <td>{{ d.name }}</td>
+                  <td class="actions-cell">
+                    <button class="btn btn-ghost btn-sm" (click)="openModal(d)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                    <button class="btn btn-ghost btn-sm btn-danger" (click)="confirmDelete(d.publicId!, d.name)" title="Supprimer"><span class="material-icons-round mi">delete</span></button>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal confirmation suppression ═══════════════════════════════════════ -->
+@if (deleteTarget()) {
+  <dialog appModale class="modal-dialog modal-dialog-sm" (fermer)="cancelDelete()" role="alertdialog" [fermableParFond]="true">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">Confirmer la suppression</h3>
+        <button class="btn btn-ghost btn-close" (click)="cancelDelete()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <p class="confirm-text">
+          Voulez-vous supprimer la direction <strong>{{ deleteTarget()!.name }}</strong>
+          <span class="font-mono">({{ deleteTarget()!.code }})</span> ?
+        </p>
+        <p class="confirm-warning">Cette action est irréversible.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelDelete()">Annuler</button>
+        <button class="btn btn-delete" (click)="executeDelete()">Supprimer</button>
+      </div>
+    </div>
+  </dialog>
+}
+
+@if (isModalOpen()) {
+  <dialog appModale class="modal-dialog" (fermer)="closeModal()">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">{{ isEditing() ? 'Modifier la Direction' : 'Nouvelle direction' }}</h3>
+        <button class="btn btn-ghost btn-close" (click)="closeModal()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <form [formGroup]="directionForm" (ngSubmit)="save()">
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="directions-code" class="form-label">Code Direction <span class="req" aria-hidden="true">*</span></label>
+              <input id="directions-code" aria-required="true" type="text" class="form-input font-mono uppercase" formControlName="code"
+                     placeholder="Ex: DGB, SCG…">
+              @if (directionForm.get('code')?.touched && directionForm.get('code')?.hasError('required')) {
+                <span class="field-error" role="alert">Le code est obligatoire</span>
+              }
+            </div>
+            <div class="form-group full-width">
+              <label for="directions-name" class="form-label">Nom complet de la structure <span class="req" aria-hidden="true">*</span></label>
+              <input id="directions-name" aria-required="true" type="text" class="form-input" formControlName="name"
+                     placeholder="Ex: Direction Générale du Budget">
+              @if (directionForm.get('name')?.touched) {
+                @if (directionForm.get('name')?.hasError('required')) {
+                  <span class="field-error" role="alert">Le nom est obligatoire</span>
+                } @else if (directionForm.get('name')?.hasError('minlength')) {
+                  <span class="field-error" role="alert">Le nom doit contenir au moins 3 caractères</span>
+                }
+              }
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" (click)="closeModal()">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="directionForm.invalid">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+}

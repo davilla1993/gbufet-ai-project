@@ -1,0 +1,125 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Exercices budgétaires</h1>
+    <div class="page-sub">Gestion des années budgétaires et pilotage des exercices.</div>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" [disabled]="!!exerciceOuvert()" (click)="openModal()">
+      <span class="material-icons-round mi" aria-hidden="true">add</span> Nouvel exercice
+    </button>
+  </div>
+</div>
+
+@if (exerciceOuvert(); as ouvert) {
+  <p class="note-cloture">
+    <span class="material-icons-round mi" aria-hidden="true">info</span>
+    L'exercice {{ ouvert.annee }} est ouvert. Pour créer le suivant, il faut d'abord le clôturer dans l'écran
+    <a routerLink="/clotures">Clôtures</a> ; le solde du compte Fonds d'Équipement sera alors reporté sur le nouvel exercice.
+  </p>
+}
+
+<div>
+  <div class="card">
+    <div class="card-body no-pad">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="col-annee">Année</th>
+              <th>Libellé</th>
+              <th class="col-periode">Période</th>
+              <th class="col-statut">Statut</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="5" class="cell-vide">Chargement…</td></tr>
+            } @else if (exercices().length === 0) {
+              <tr><td colspan="5" class="cell-vide">Aucun exercice trouvé</td></tr>
+            } @else {
+              @for (e of exercices(); track e.publicId) {
+                <tr>
+                  <td class="font-mono font-bold">{{ e.annee }}</td>
+                  <td>{{ e.libelle }}</td>
+                  <td class="text-sm cell-periode">
+                    <div>Du : <span class="font-mono">{{ e.dateOuverture | date:'dd/MM/yyyy' }}</span></div>
+                    @if (e.dateCloture) {
+                      <div>Au : <span class="font-mono">{{ e.dateCloture | date:'dd/MM/yyyy' }}</span></div>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge"
+                      [class.badge-success]="e.statut === ExerciceStatus.OUVERT"
+                      [class.badge-danger]="e.statut === ExerciceStatus.CLOS">
+                      {{ e.statut === ExerciceStatus.OUVERT ? 'Ouvert' : 'Clos' }}
+                    </span>
+                  </td>
+                  <td class="actions-cell">
+                    @if (e.statut === ExerciceStatus.OUVERT) {
+                      <button class="btn btn-ghost btn-sm" (click)="openModal(e)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-footer">
+        <button class="btn btn-outline btn-sm" [disabled]="(currentPage() || 0) === 0" (click)="loadData((currentPage() || 0) - 1)">Précédent</button>
+        <span class="text-sm text-muted">Page {{ (currentPage() || 0) + 1 }} sur {{ totalPages() || 1 }}</span>
+        <button class="btn btn-outline btn-sm" [disabled]="(currentPage() || 0) >= totalPages() - 1 || totalPages() <= 1" (click)="loadData((currentPage() || 0) + 1)">Suivant</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ Modal formulaire ════════════════════════════════════════════════════════ -->
+@if (isModalOpen()) {
+  <dialog appModale class="modal-dialog" (fermer)="closeModal()">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">{{ isEditing() ? "Modifier l'Exercice" : 'Créer un Exercice Budgétaire' }}</h3>
+        <button class="btn btn-ghost btn-close" (click)="closeModal()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <form [formGroup]="exerciceForm" (ngSubmit)="save()">
+          <div class="form-grid">
+            <div class="form-group full-width">
+              <label for="exercices-annee" class="form-label">Année Budgétaire <span class="req" aria-hidden="true">*</span></label>
+              <input id="exercices-annee" aria-required="true" type="number" class="form-input font-mono" formControlName="annee" placeholder="Ex: 2026">
+              @if (exerciceForm.get('annee')?.touched) {
+                @if (exerciceForm.get('annee')?.hasError('required')) {
+                  <span class="field-error" role="alert">L'année est obligatoire</span>
+                } @else if (exerciceForm.get('annee')?.hasError('min')) {
+                  <span class="field-error" role="alert">L'année doit être >= 2024</span>
+                }
+              }
+            </div>
+            <div class="form-group full-width">
+              <label for="exercices-libelle" class="form-label">Libellé <span class="req" aria-hidden="true">*</span></label>
+              <input id="exercices-libelle" aria-required="true" type="text" class="form-input" formControlName="libelle" maxlength="100" placeholder="Ex: Exercice Budgétaire 2026">
+              @if (exerciceForm.get('libelle')?.touched) {
+                @if (exerciceForm.get('libelle')?.hasError('required')) {
+                  <span class="field-error" role="alert">Le libellé est obligatoire</span>
+                } @else if (exerciceForm.get('libelle')?.hasError('minlength')) {
+                  <span class="field-error" role="alert">Le libellé doit contenir au moins 3 caractères</span>
+                }
+              }
+            </div>
+            <div class="form-group full-width">
+              <label for="exercices-date-ouverture" class="form-label">Date d'Ouverture <span class="req" aria-hidden="true">*</span></label>
+              <input id="exercices-date-ouverture" aria-required="true" type="date" class="form-input" formControlName="dateOuverture">
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" (click)="closeModal()">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="exerciceForm.invalid">Enregistrer</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+}

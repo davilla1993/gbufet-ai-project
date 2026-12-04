@@ -1,0 +1,6 @@
+:host { display: block; }
+/* Barre d'actions : styles globaux .action-bar (styles.scss) */
+
+// Totaux de la sélection : mêmes couleurs que les colonnes Débit / Crédit du tableau
+.val-credit { color: var(--success); }
+.val-debit  { color: var(--danger); }

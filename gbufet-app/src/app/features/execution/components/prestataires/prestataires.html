@@ -1,0 +1,262 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Prestataires</h1>
+    <div class="page-sub">Gestion des entreprises et consultants individuels</div>
+  </div>
+  <div class="page-actions">
+    <button class="btn btn-primary" (click)="openModal()">
+      <span class="material-icons-round mi" aria-hidden="true">add</span> Nouveau prestataire
+    </button>
+  </div>
+</div>
+
+<div>
+  <div class="card">
+    <div class="card-body no-pad">
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Dénomination / Nom</th>
+              <th>Type</th>
+              <th>Identifiant</th>
+              <th>Contact</th>
+              <th class="col-statut">Statut</th>
+              <th class="col-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr><td colspan="6" class="cell-vide">Chargement en cours…</td></tr>
+            } @else if (prestataires().length === 0) {
+              <tr><td colspan="6" class="cell-vide">Aucun prestataire enregistré</td></tr>
+            } @else {
+              @for (p of prestataires(); track p.publicId) {
+                <tr>
+                  <td>
+                    <div class="font-medium text-main">{{ displayName(p) }}</div>
+                    @if (p.typePrestataire === 'INDIVIDUEL' && p.specialite) {
+                      <div class="text-muted text-sm">{{ p.specialite }}</div>
+                    }
+                    @if (p.typePrestataire === 'ENTREPRISE' && p.formeJuridique) {
+                      <div class="text-muted text-sm">{{ p.formeJuridique }}</div>
+                    }
+                  </td>
+                  <td>
+                    <span class="badge" [class.badge-info]="p.typePrestataire === 'ENTREPRISE'" [class.badge-warning]="p.typePrestataire === 'INDIVIDUEL'">
+                      {{ p.typePrestataire === 'ENTREPRISE' ? 'Entreprise' : 'Individuel' }}
+                    </span>
+                  </td>
+                  <td class="font-mono text-sm text-muted">
+                    @if (p.typePrestataire === 'ENTREPRISE') {
+                      {{ p.identifiantFiscal || '-' }}
+                    } @else {
+                      {{ p.numeroPiece || '-' }}
+                    }
+                  </td>
+                  <td class="text-sm text-muted">
+                    <div>{{ p.telephone }}</div>
+                    @if (p.email) { <div>{{ p.email }}</div> }
+                  </td>
+                  <td>
+                    <span class="badge" [class.badge-success]="p.active" [class.badge-danger]="!p.active">
+                      {{ p.active ? 'Actif' : 'Inactif' }}
+                    </span>
+                  </td>
+                  <td>
+                    <div class="actions-ligne">
+                      <button class="btn btn-ghost btn-sm btn-icone" (click)="openModal(p)" title="Modifier"><span class="material-icons-round mi">edit</span></button>
+                      <button class="btn btn-ghost btn-sm btn-icone" (click)="toggleActive(p)" [title]="p.active ? 'Désactiver' : 'Activer'"><span class="material-icons-round mi">{{ p.active ? 'toggle_on' : 'toggle_off' }}</span></button>
+                      <button class="btn btn-ghost btn-sm btn-icone btn-icone-danger" (click)="askDelete(p)" title="Supprimer"><span class="material-icons-round mi">delete</span></button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-footer">
+        <button class="btn btn-outline btn-sm" [disabled]="(currentPage() || 0) === 0" (click)="loadData((currentPage() || 0) - 1)">Précédent</button>
+        <span class="text-sm text-muted">Page {{ (currentPage() || 0) + 1 }} sur {{ totalPages() || 1 }}</span>
+        <button class="btn btn-outline btn-sm" [disabled]="(currentPage() || 0) >= totalPages() - 1 || totalPages() <= 1" (click)="loadData((currentPage() || 0) + 1)">Suivant</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Modal création / modification ───────────────────────────────────────── -->
+@if (isModalOpen()) {
+  <dialog appModale class="modal-dialog" (fermer)="closeModal()">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title">{{ isEditing() ? 'Modifier le prestataire' : 'Nouveau prestataire' }}</h3>
+        <button class="btn btn-ghost btn-close" (click)="closeModal()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <form [formGroup]="prestataireForm" (ngSubmit)="save()">
+          @if (identiteVerrouillee()) {
+            <p class="text-muted">Ce prestataire est utilisé dans un dossier soumis : son identité n'est plus modifiable. Seuls l'adresse, le téléphone, l'email et l'état actif peuvent être changés.</p>
+          }
+          <!-- Sélection du type -->
+          <div class="type-selector">
+            <button type="button" class="type-btn" [class.active]="isEntreprise" [disabled]="identiteVerrouillee()"
+                    (click)="prestataireForm.patchValue({typePrestataire: 'ENTREPRISE'})">
+              <span class="type-icon"><span class="material-icons-round mi">business</span></span>
+              <span>Entreprise</span>
+            </button>
+            <button type="button" class="type-btn" [class.active]="isIndividuel" [disabled]="identiteVerrouillee()"
+                    (click)="prestataireForm.patchValue({typePrestataire: 'INDIVIDUEL'})">
+              <span class="type-icon"><span class="material-icons-round mi">person</span></span>
+              <span>Prestataire individuel</span>
+            </button>
+          </div>
+
+          <div class="form-grid form-grid-apres-type">
+            <!-- ── Champs Entreprise ─────────────────────────────────── -->
+            @if (isEntreprise) {
+              <div class="form-group full-width">
+                <label for="prestataires-denomination-sociale" class="form-label">Dénomination sociale <span class="req" aria-hidden="true">*</span></label>
+                <input id="prestataires-denomination-sociale" aria-required="true" type="text" class="form-input" formControlName="denominationSociale" placeholder="Ex : SOCIETE GENERALE BTP">
+                @if (prestataireForm.get('denominationSociale')?.touched) {
+                  @if (prestataireForm.get('denominationSociale')?.hasError('required')) {
+                    <span class="field-error" role="alert">La dénomination est obligatoire</span>
+                  } @else if (prestataireForm.get('denominationSociale')?.hasError('minlength')) {
+                    <span class="field-error" role="alert">La dénomination doit contenir au moins 3 caractères</span>
+                  }
+                }
+              </div>
+              <div class="form-group">
+                <label for="prestataires-forme-juridique" class="form-label">Forme juridique</label>
+                <select id="prestataires-forme-juridique" class="form-input" formControlName="formeJuridique">
+                  <option value="">Sélectionner</option>
+                  <option value="SA">SA</option>
+                  <option value="SARL">SARL</option>
+                  <option value="GIE">GIE</option>
+                  <option value="ETS">ETS</option>
+                  <option value="SAS">SAS</option>
+                  <option value="COOPERATIVE">Coopérative</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="prestataires-identifiant-fiscal" class="form-label">Identifiant fiscal (IFU) <span class="req" aria-hidden="true">*</span></label>
+                <input id="prestataires-identifiant-fiscal" aria-required="true" type="text" class="form-input font-mono" formControlName="identifiantFiscal" placeholder="Ex : 20140001234">
+                @if (prestataireForm.get('identifiantFiscal')?.touched && prestataireForm.get('identifiantFiscal')?.hasError('required')) {
+                  <span class="field-error" role="alert">L'IFU est obligatoire</span>
+                }
+              </div>
+            }
+
+            <!-- ── Champs Prestataire individuel ───────────────────── -->
+            @if (isIndividuel) {
+              <div class="form-group">
+                <label for="prestataires-nom" class="form-label">Nom <span class="req" aria-hidden="true">*</span></label>
+                <input id="prestataires-nom" aria-required="true" type="text" class="form-input" formControlName="nom" placeholder="Nom de famille">
+                @if (prestataireForm.get('nom')?.touched) {
+                  @if (prestataireForm.get('nom')?.hasError('required')) {
+                    <span class="field-error" role="alert">Le nom est obligatoire</span>
+                  } @else if (prestataireForm.get('nom')?.hasError('minlength')) {
+                    <span class="field-error" role="alert">Le nom doit contenir au moins 3 caractères</span>
+                  }
+                }
+              </div>
+              <div class="form-group">
+                <label for="prestataires-prenom" class="form-label">Prénom <span class="req" aria-hidden="true">*</span></label>
+                <input id="prestataires-prenom" aria-required="true" type="text" class="form-input" formControlName="prenom" placeholder="Prénom(s)">
+                @if (prestataireForm.get('prenom')?.touched) {
+                  @if (prestataireForm.get('prenom')?.hasError('required')) {
+                    <span class="field-error" role="alert">Le prénom est obligatoire</span>
+                  } @else if (prestataireForm.get('prenom')?.hasError('minlength')) {
+                    <span class="field-error" role="alert">Le prénom doit contenir au moins 3 caractères</span>
+                  }
+                }
+              </div>
+              <div class="form-group">
+                <label for="prestataires-numero-piece" class="form-label">N° CNI / passeport <span class="req" aria-hidden="true">*</span></label>
+                <input id="prestataires-numero-piece" aria-required="true" type="text" class="form-input font-mono" formControlName="numeroPiece" placeholder="Ex : BJ123456">
+                @if (prestataireForm.get('numeroPiece')?.touched && prestataireForm.get('numeroPiece')?.hasError('required')) {
+                  <span class="field-error" role="alert">La pièce d'identité est obligatoire</span>
+                }
+              </div>
+              <div class="form-group">
+                <label for="prestataires-specialite" class="form-label">Spécialité / domaine <span class="req" aria-hidden="true">*</span></label>
+                <input id="prestataires-specialite" aria-required="true" type="text" class="form-input" formControlName="specialite" placeholder="Ex : Consultant en informatique">
+                @if (prestataireForm.get('specialite')?.touched && prestataireForm.get('specialite')?.hasError('required')) {
+                  <span class="field-error" role="alert">La spécialité est obligatoire</span>
+                }
+              </div>
+            }
+
+            <!-- ── Champs communs ───────────────────────────────────── -->
+            <div class="form-group full-width">
+              <label for="prestataires-adresse" class="form-label">Adresse <span class="req" aria-hidden="true">*</span></label>
+              <input id="prestataires-adresse" aria-required="true" type="text" class="form-input" formControlName="adresse" placeholder="Adresse complète">
+              @if (prestataireForm.get('adresse')?.touched && prestataireForm.get('adresse')?.hasError('required')) {
+                <span class="field-error" role="alert">L'adresse est obligatoire</span>
+              }
+            </div>
+            <div class="form-group">
+              <label for="prestataires-telephone" class="form-label">Téléphone <span class="req" aria-hidden="true">*</span></label>
+              <input id="prestataires-telephone" aria-required="true" type="text" class="form-input font-mono" formControlName="telephone" placeholder="Ex : 90 01 02 03 ou +33 6 12 34 56 78">
+              @if (prestataireForm.get('telephone')?.touched) {
+                @if (prestataireForm.get('telephone')?.hasError('required')) {
+                  <span class="field-error" role="alert">Le téléphone est obligatoire</span>
+                } @else if (prestataireForm.get('telephone')?.hasError('pattern')) {
+                  <span class="field-error" role="alert">Format invalide. Togo : 90 01 02 03 ou +228 90 01 02 03 — Étranger : + indicatif pays (ex : +33 6 12 34 56 78)</span>
+                }
+              }
+            </div>
+            <div class="form-group">
+              <label for="prestataires-email" class="form-label">Adresse e-mail</label>
+              <input id="prestataires-email" type="email" class="form-input" formControlName="email" placeholder="email@exemple.com">
+              @if (prestataireForm.get('email')?.touched && prestataireForm.get('email')?.hasError('email')) {
+                <span class="field-error" role="alert">Adresse e-mail invalide</span>
+              }
+            </div>
+            <div class="form-group full-width groupe-actif">
+              <label class="form-label label-case">
+                <input type="checkbox" formControlName="active" class="case-active">
+                <span>Prestataire actif</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" (click)="closeModal()">Annuler</button>
+            <button type="submit" class="btn btn-primary" [disabled]="prestataireForm.invalid">
+              Enregistrer
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </dialog>
+}
+
+<!-- ── Modal confirmation suppression ──────────────────────────────────────── -->
+@if (showConfirmDelete()) {
+  <dialog appModale class="modal-dialog modal-sm" (fermer)="cancelDelete()" role="alertdialog" [fermableParFond]="true">
+    <div class="card modal-content">
+      <div class="card-header">
+        <h3 class="card-title titre-danger">Supprimer le prestataire</h3>
+        <button class="btn btn-ghost btn-close" (click)="cancelDelete()"><span class="material-icons-round mi">close</span></button>
+      </div>
+      <div class="card-body">
+        <p class="suppression-intro">
+          Vous êtes sur le point de supprimer :
+        </p>
+        <p class="suppression-cible">
+          {{ deleteTarget ? displayName(deleteTarget) : '' }}
+        </p>
+        <p class="suppression-note">
+          Cette action est irréversible.
+        </p>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelDelete()">Annuler</button>
+          <button class="btn btn-danger" (click)="confirmDelete()">Supprimer</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+}

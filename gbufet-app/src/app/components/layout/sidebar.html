@@ -1,0 +1,54 @@
+@if (layout.menuOuvert()) {
+  <div class="sidebar-backdrop" (click)="layout.fermerMenu()" aria-hidden="true"></div>
+}
+<aside class="sidebar" id="menu-principal" [class.ouvert]="layout.menuOuvert()">
+  <!-- Logo Area -->
+  <div class="sidebar-brand">
+    <div class="brand-logo-wrapper">
+      <img src="logo.jpeg" alt="" class="brand-logo">
+    </div>
+    <div class="brand-info">
+      <div class="brand-name">SYGEFE</div>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="sidebar-nav" aria-label="Menu principal">
+    @for (item of filteredNavItems(); track item.label) {
+      <!-- Menu with children (accordion) -->
+      @if (item.children) {
+        <div class="nav-group" [class.expanded]="item.expanded">
+          <button type="button" class="nav-item nav-parent" (click)="toggleMenu(item)"
+                  [attr.aria-expanded]="!!item.expanded" [attr.aria-controls]="'sous-menu-' + $index">
+            <span class="nav-icon material-icons-round" aria-hidden="true">{{ item.icon }}</span>
+            <span class="nav-label">{{ item.label }}</span>
+            <span class="nav-arrow" [class.rotated]="item.expanded" aria-hidden="true">›</span>
+          </button>
+          <!-- Sous-menu replié : inert, ses liens sortent de l'ordre de tabulation -->
+          <div class="nav-children" [id]="'sous-menu-' + $index" [class.open]="item.expanded" [attr.inert]="item.expanded ? null : ''">
+            @for (child of item.children; track child.label) {
+              <a class="nav-item nav-child" [routerLink]="child.route" routerLinkActive="active" ariaCurrentWhenActive="page">
+                <span class="nav-icon nav-icon-enfant material-icons-round" aria-hidden="true">{{ child.icon }}</span>
+                <span class="nav-label">{{ child.label }}</span>
+              </a>
+            }
+          </div>
+        </div>
+      } @else {
+        <!-- Simple menu item -->
+        <a class="nav-item" [routerLink]="item.route" routerLinkActive="active" ariaCurrentWhenActive="page">
+          <span class="nav-icon material-icons-round" aria-hidden="true">{{ item.icon }}</span>
+          <span class="nav-label">{{ item.label }}</span>
+        </a>
+      }
+    }
+  </nav>
+
+  <!-- Footer -->
+  <div class="sidebar-footer">
+    <div class="footer-info">
+      <div class="footer-env">{{ envEtiquette }} · v{{ envVersion }}</div>
+      <div class="footer-ministry">Ministère des Finances</div>
+    </div>
+  </div>
+</aside>

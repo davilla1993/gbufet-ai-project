@@ -1,0 +1,12 @@
+@use '../dashboard-common';
+
+.tables-row-roles.tables-row-roles { margin-top: 24px; }
+
+/* ── Badge rôle─────────────────────────────────────────────────────────────  */
+.role-badge {
+  font-size: 12px; font-weight: 600;
+  padding: 2px 7px; border-radius: var(--radius-sm);
+  background: var(--info-bg); color: var(--info);
+  border: 1px solid var(--info-border);
+  white-space: nowrap;
+}

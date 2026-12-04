@@ -1,0 +1,106 @@
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Rôles et accès</h1>
+    <div class="page-sub">Choisissez un rôle, puis accordez ou retirez ses permissions. Chaque changement est enregistré aussitôt.</div>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="alert-erreur" role="alert">
+    <span class="material-icons-round mi" aria-hidden="true">error_outline</span> {{ error() }}
+  </div>
+}
+
+@if (loading()) {
+  <div class="loading-state">Chargement des rôles et des permissions…</div>
+} @else {
+  <div class="acces-layout">
+
+    <!-- ══ Rôles métier ══ -->
+    <nav class="card roles-panel" aria-label="Rôles métier">
+      <div class="roles-titre">Rôles métier</div>
+      <ul class="roles-liste">
+        @for (role of roles(); track role.publicId) {
+          <li>
+            <button type="button" class="role-item" [class.actif]="role.publicId === selectedRolePublicId()"
+                    [attr.aria-current]="role.publicId === selectedRolePublicId() ? 'true' : null"
+                    (click)="selectRole(role.publicId)">
+              <span class="role-texte">
+                <span class="role-libelle">{{ role.description }}</span>
+                <span class="role-code">{{ role.name }}@if (role.active === false) { · désactivé }</span>
+              </span>
+              <span class="role-compte" [attr.aria-label]="nbAccordees(role) + ' permissions'">{{ nbAccordees(role) }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    </nav>
+
+    <!-- ══ Permissions du rôle choisi ══ -->
+    @if (selectedRole(); as role) {
+      <section class="droits-panel" [attr.aria-label]="'Permissions du rôle ' + role.description">
+
+        <div class="card role-entete">
+          <div class="entete-haut">
+            <div>
+              <h2 class="entete-titre">{{ role.description }} <span class="entete-code">{{ role.name }}</span></h2>
+              <div class="entete-compte">
+                <strong>{{ totalAccordees() }}</strong> permission(s) accordée(s) sur {{ attribuables().length }}
+              </div>
+            </div>
+            <input type="search" class="form-input recherche" maxlength="80"
+                   aria-label="Rechercher une permission" placeholder="Rechercher une permission…"
+                   [value]="recherche()" (input)="setRecherche($any($event.target).value)">
+          </div>
+          <div class="jauge" aria-hidden="true"><div class="jauge-remplie" [style.width.%]="tauxAccordees()"></div></div>
+          @if (role.active === false) {
+            <p class="entete-note entete-note-alerte">
+              <span class="material-icons-round mi" aria-hidden="true">block</span>
+              Ce rôle est désactivé : il ne donne aucune permission tant qu'il n'est pas réactivé.
+            </p>
+          }
+          @if (nbReservees() > 0) {
+            <p class="entete-note">
+              <span class="material-icons-round mi" aria-hidden="true">lock</span>
+              {{ nbReservees() }} permissions de gestion des comptes et de supervision ne s'attribuent pas aux rôles métier : elles ne figurent pas ici.
+            </p>
+          }
+        </div>
+
+        @if (groupes().length === 0) {
+          <div class="card vide">Aucune permission ne correspond à « {{ recherche() }} ».</div>
+        }
+
+        <div class="domaines">
+          @for (group of groupes(); track group.name) {
+            <div class="card domaine">
+              <div class="domaine-entete">
+                <span class="material-icons-round domaine-icone" aria-hidden="true">{{ group.icone }}</span>
+                <h3 class="domaine-titre">{{ group.libelle }}</h3>
+                <span class="domaine-compte" [class.non-nul]="nbAccordeesGroupe(group) > 0">
+                  {{ nbAccordeesGroupe(group) }}/{{ group.permissions.length }}
+                </span>
+              </div>
+              <ul class="droits-liste">
+                @for (perm of group.permissions; track perm.publicId) {
+                  <li>
+                    <button type="button" role="switch" class="droit"
+                            [attr.aria-checked]="isAccordee(perm.publicId)"
+                            [disabled]="enCours().has(perm.publicId)"
+                            (click)="togglePermission(perm)">
+                      <span class="interrupteur" [class.on]="isAccordee(perm.publicId)" aria-hidden="true"><span class="bouton"></span></span>
+                      <span class="droit-texte">
+                        <span class="droit-libelle">{{ perm.description }}</span>
+                        <span class="droit-code">{{ perm.name }}</span>
+                      </span>
+                    </button>
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+}

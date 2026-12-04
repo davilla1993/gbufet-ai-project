@@ -1,0 +1,18 @@
+@use '../amenagement-common';
+
+.detail-label { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+.detail-val { font-size: 14px; color: var(--text-main); }
+
+.detail-rows { display: flex; flex-direction: column; gap: 14px; }
+.detail-row {
+  display: flex; align-items: flex-start; gap: 12px;
+  padding-bottom: 14px; border-bottom: 1px solid var(--border);
+  &:last-child { border-bottom: none; padding-bottom: 0; }
+  &.full { flex-direction: column; gap: 6px; }
+  .detail-label { min-width: 140px; font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; padding-top: 2px; }
+  .detail-val { font-size: 13px; color: var(--text-main); }
+}
+.motif-rejet-box {
+  background: var(--danger-bg); border: 1px solid #fca5a5; border-radius: var(--radius-sm);
+  padding: 10px 14px; font-size: 13px; color: #991b1b;
+}

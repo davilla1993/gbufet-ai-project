@@ -1,0 +1,231 @@
+<header class="site-header">
+  <div class="header-left">
+    <button type="button" class="menu-toggle" (click)="layout.basculerMenu()"
+            [attr.aria-expanded]="layout.menuOuvert()" aria-controls="menu-principal" aria-label="Menu">
+      <span class="material-icons-round mi" aria-hidden="true">{{ layout.menuOuvert() ? 'close' : 'menu' }}</span>
+    </button>
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+      <span class="bc-item"><span class="material-icons-round mi" aria-hidden="true">account_balance</span> DGTCP</span>
+      @for (etape of fil(); track $index; let dernier = $last) {
+        <span class="bc-sep" aria-hidden="true">›</span>
+        <span class="bc-item" [attr.aria-current]="dernier ? 'page' : null">{{ etape }}</span>
+      }
+    </nav>
+  </div>
+
+  <div class="header-right">
+    <div class="current-date">{{ currentDate }}</div>
+
+    <!-- Cloche « À traiter » : ce qui attend une action du profil actif (bouton + panneau frère) -->
+    <div class="header-menu">
+      <button type="button" class="action-btn notif-btn" #declencheurNotif
+              [attr.aria-label]="aTraiter.total() ? 'À traiter : ' + aTraiter.total() : 'À traiter : rien en attente'"
+              [attr.aria-expanded]="showNotifPanel()" aria-controls="panneau-notifications"
+              (click)="toggleNotifPanel()">
+        <span class="btn-icon"><span class="material-icons-round mi" aria-hidden="true">notifications</span></span>
+        @if (aTraiter.total() > 0) {
+          <span class="badge-count" aria-hidden="true">{{ aTraiter.total() > 99 ? '99+' : aTraiter.total() }}</span>
+        }
+      </button>
+      @if (showNotifPanel()) {
+        <div class="dropdown-panel notif-panel" id="panneau-notifications">
+          <div class="panel-header"><span>À traiter</span></div>
+          @if (aTraiter.elements().length === 0) {
+            <div class="notif-empty">Rien ne vous attend pour le moment.</div>
+          } @else {
+            @for (e of aTraiter.elements(); track $index) {
+              <a class="panel-item a-traiter-item" [routerLink]="e.lien" [queryParams]="e.queryParams ?? null"
+                 (click)="showNotifPanel.set(false)">
+                <span class="a-traiter-nombre">{{ e.nombre }}</span>
+                <span>{{ e.libelle }}</span>
+              </a>
+            }
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Profil utilisateur -->
+    <div class="header-menu">
+      <button type="button" class="action-btn profile-btn" #declencheurProfil
+              [attr.aria-expanded]="showProfilePanel()" aria-controls="panneau-profil"
+              (click)="toggleProfilePanel()">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="profile-info">
+          <span class="profile-name">{{ user()?.fullName ?? '—' }}</span>
+          <span class="profile-role">{{ profilLabel() }}</span>
+        </span>
+      </button>
+
+      @if (showProfilePanel()) {
+        <div class="dropdown-panel profile-panel" id="panneau-profil">
+          <div class="panel-header">Mon compte</div>
+          <div class="panel-user-info">
+            <div class="panel-username">{{ user()?.username }}</div>
+            <div class="panel-email">{{ user()?.email }}</div>
+          </div>
+          <div class="panel-divider"></div>
+          <a class="panel-item" routerLink="/mon-compte" (click)="showProfilePanel.set(false)">
+            <span class="material-icons-round icone-panneau" aria-hidden="true">person</span>
+            Mon compte
+          </a>
+          <button type="button" class="panel-item" (click)="openPasswordModal()">
+            <span class="material-icons-round icone-panneau" aria-hidden="true">lock</span>
+            Changer le mot de passe
+          </button>
+          @for (p of autresProfils(); track p.publicId) {
+            <button type="button" class="panel-item"
+                    [disabled]="profilChangeLoading()"
+                    [attr.aria-label]="'Passer au profil ' + p.libelle"
+                    (click)="changerProfil(p.publicId, p.libelle)">
+              <span class="material-icons-round icone-panneau" aria-hidden="true">swap_horiz</span>
+              Passer au profil {{ p.libelle }}
+            </button>
+          }
+          <div class="panel-divider"></div>
+          <button type="button" class="panel-item logout" (click)="logout()">
+            <span class="material-icons-round icone-panneau" aria-hidden="true">logout</span>
+            Déconnexion
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</header>
+
+<!-- ══ Modal changement de mot de passe ════════════════════════════════════ -->
+@if (showPasswordModal()) {
+  <dialog appModale class="pwd-modal" (fermer)="closePasswordModal()" [occupee]="passwordLoading()">
+
+      <!-- Header -->
+      <div class="pwd-modal-header">
+        <h3>
+          <span class="material-icons-round icone-cadenas-or" aria-hidden="true">lock</span>
+          Changer le mot de passe
+        </h3>
+        <button class="close-btn" (click)="closePasswordModal()">
+          <span class="material-icons-round">close</span>
+        </button>
+      </div>
+
+      <!-- Body -->
+      <div class="pwd-modal-body">
+
+        @if (passwordSuccess()) {
+          <div class="pwd-success" role="status">
+            <span class="material-icons-round" aria-hidden="true">check_circle</span>
+            Mot de passe modifié avec succès !
+          </div>
+          <div class="pwd-modal-footer">
+            <button type="button" class="pwd-btn-confirm pwd-btn-fermer" (click)="closePasswordModal()">Fermer</button>
+          </div>
+        } @else {
+
+          @if (passwordError()) {
+            <div class="pwd-error" role="alert">
+              <span class="material-icons-round icone-erreur">error_outline</span>
+              {{ passwordError() }}
+            </div>
+          }
+
+          <!-- Mot de passe actuel -->
+          <div class="pwd-field">
+            <label for="header-current-password">Mot de passe actuel</label>
+            <div class="pwd-input-wrap">
+              <input id="header-current-password" [type]="showCurrentPwd() ? 'text' : 'password'"
+                     [(ngModel)]="currentPassword"
+                     autocomplete="current-password">
+              <button type="button" class="eye-btn" (click)="showCurrentPwd.update(v => !v)"
+                      [attr.aria-label]="showCurrentPwd() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" [attr.aria-pressed]="showCurrentPwd()">
+                <span class="material-icons-round" aria-hidden="true">{{ showCurrentPwd() ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Nouveau mot de passe -->
+          <div class="pwd-field">
+            <label for="header-new-password">Nouveau mot de passe</label>
+            <div class="pwd-input-wrap">
+              <input id="header-new-password" [type]="showNewPwd() ? 'text' : 'password'"
+                     [(ngModel)]="newPassword"
+                     autocomplete="new-password">
+              <button type="button" class="eye-btn" (click)="showNewPwd.update(v => !v)"
+                      [attr.aria-label]="showNewPwd() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" [attr.aria-pressed]="showNewPwd()">
+                <span class="material-icons-round" aria-hidden="true">{{ showNewPwd() ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Critères -->
+          @if (newPassword.length > 0) {
+            <div class="pwd-criteria">
+              <div class="pwd-criterion" [class.ok]="criteria.minLength">
+                <span class="material-icons-round">{{ criteria.minLength ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                Min. {{ minLength }} caractères
+              </div>
+              <div class="pwd-criterion" [class.ok]="criteria.upper">
+                <span class="material-icons-round">{{ criteria.upper ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                1 majuscule
+              </div>
+              <div class="pwd-criterion" [class.ok]="criteria.lower">
+                <span class="material-icons-round">{{ criteria.lower ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                1 minuscule
+              </div>
+              <div class="pwd-criterion" [class.ok]="criteria.digit">
+                <span class="material-icons-round">{{ criteria.digit ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                1 chiffre
+              </div>
+              <div class="pwd-criterion" [class.ok]="criteria.special">
+                <span class="material-icons-round">{{ criteria.special ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                1 caractère spécial
+              </div>
+            </div>
+
+            <!-- Barre de force -->
+            <div class="pwd-strength">
+              <div class="strength-label">Force : <strong [style.color]="strength.color">{{ strength.label }}</strong></div>
+              <div class="strength-bar">
+                <div class="strength-fill" [style.width]="strength.pct" [style.background]="strength.color"></div>
+              </div>
+            </div>
+          }
+
+          <!-- Confirmation -->
+          <div class="pwd-field">
+            <label for="header-confirm-password">Confirmer le nouveau mot de passe</label>
+            <div class="pwd-input-wrap">
+              <input id="header-confirm-password" [type]="showConfirmPwd() ? 'text' : 'password'"
+                     [(ngModel)]="confirmPassword"
+                     autocomplete="new-password">
+              <button type="button" class="eye-btn" (click)="showConfirmPwd.update(v => !v)"
+                      [attr.aria-label]="showConfirmPwd() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'" [attr.aria-pressed]="showConfirmPwd()">
+                <span class="material-icons-round" aria-hidden="true">{{ showConfirmPwd() ? 'visibility_off' : 'visibility' }}</span>
+              </button>
+            </div>
+            @if (confirmPassword.length > 0 && confirmPassword !== newPassword) {
+              <span class="pwd-mismatch" role="alert">Les mots de passe ne correspondent pas</span>
+            }
+          </div>
+
+        }
+      </div>
+
+      <!-- Footer -->
+      @if (!passwordSuccess()) {
+        <div class="pwd-modal-footer">
+          <button class="pwd-btn-cancel" (click)="closePasswordModal()">Annuler</button>
+          <button class="pwd-btn-confirm"
+                  (click)="submitPasswordChange()"
+                  [disabled]="passwordLoading()">
+            @if (passwordLoading()) {
+              <span class="pwd-spinner"></span> En cours…
+            } @else {
+              <span class="material-icons-round icone-validation" aria-hidden="true">check</span>
+              Changer le mot de passe
+            }
+          </button>
+        </div>
+      }
+
+    </dialog>
+}

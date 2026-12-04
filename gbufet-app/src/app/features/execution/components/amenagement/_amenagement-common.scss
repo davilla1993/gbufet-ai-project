@@ -1,0 +1,146 @@
+// Styles partagés par l'écran des aménagements et ses onglets (styles encapsulés par composant) :
+// cartes, champs, badges, boutons, sélecteur de ligne, cadre des modales.
+
+/* ── Groupe de filtres ── */
+.filter-group-horizontal {
+  display: flex; align-items: center; gap: 12px; background: var(--bg-subtle); padding: 6px 12px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+}
+
+/* ── Layout et cartes ── */
+.card { background: white; border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-md); position: relative; overflow: visible !important; }
+
+.card-header { padding: 16px 24px; border-bottom: 1px solid var(--border); }
+.card-title { font-size: 15px; font-weight: 700; color: var(--text-main); margin: 0; }
+.card-body { padding: 20px 24px; position: relative; overflow: visible !important; min-height: 450px; }
+
+.section-title {
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted); margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+}
+
+
+/* ── Boutons standards ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 8px 16px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: background 0.15s ease; border: none; font-family: inherit;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: var(--danger-hover); }
+.btn-danger:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-outline-danger { background: transparent; color: var(--danger); border: 1px solid var(--danger); }
+.btn-outline-danger:hover:not(:disabled) { background: rgba(220, 38, 38, 0.08); }
+
+.danger-bg {
+  background: rgba(220, 38, 38, 0.06) !important;
+  border: 1px solid rgba(220, 38, 38, 0.2);
+}
+
+/* Contenu des options des listes de lignes (app-search-select) */
+.ls-code    { color: var(--primary); font-weight: 700; flex-shrink: 0; font-size: 13px; }
+.ls-libelle { flex: 1; min-width: 0; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.ls-opt-top {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 4px;
+}
+.ls-opt-code    { font-weight: 700; font-size: 13px; color: var(--primary); }
+.ls-opt-dispo   { font-size: 12px; font-weight: 600; color: var(--success); font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.ls-opt-libelle { font-size: 12px; color: var(--text-muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-opt-desc { font-size: 12px; font-style: italic; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+/* Badge direction */
+.dir-badge {
+  display: inline-block; padding: 2px 8px;
+  background: var(--primary-light); color: var(--primary);
+  border-radius: 4px; font-size: 12px; font-weight: 700;
+  font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0;
+}
+
+.success-bg {
+  background: rgba(5, 150, 105, 0.06) !important;
+  border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+.text-lg { font-size: 16px; }
+
+.badge-virement { background: var(--info-bg); color: var(--info); }
+.badge-reaffectation { background: var(--warning-bg); color: var(--warning); }
+
+/* ══ Modals & Confirm ══ */
+.modal-content {
+  background: white; border-radius: var(--radius-md);
+  width: 90%; max-width: 540px; overflow: hidden;
+  box-shadow: var(--shadow-md);
+  &.modal-lg { max-width: 720px; max-height: calc(90 * var(--vh)); overflow-y: auto; }
+  &.modal-xl { max-width: 960px; max-height: calc(90 * var(--vh)); overflow-y: auto; }
+}
+/* <dialog appModale class="modal-content"> : couche supérieure, centrée par margin auto */
+dialog.modal-content {
+  position: fixed; inset: 0; margin: auto; height: fit-content; padding: 0; border: 0;
+  color: inherit;
+}
+dialog.modal-content::backdrop { background: rgba(0, 0, 0, 0.4); }
+.btn-icon-close {
+  background: none; border: none; font-size: 16px; color: var(--text-muted); cursor: pointer; padding: 4px 8px;
+  border-radius: var(--radius-sm); line-height: 1;
+  &:hover { background: var(--bg-subtle); color: var(--text-main); }
+}
+
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 60px 20px; gap: 12px;
+  p { color: var(--text-muted); font-size: 14px; margin: 0; }
+}
+
+.confirm-box {
+  padding: 12px 16px; border-radius: 8px; font-size: 13px;
+  &.primary-bg { background: var(--primary-light); color: var(--primary); border: 1px solid var(--primary); }
+  &.info-bg { background: var(--info-bg); color: var(--info); border: 1px solid var(--info-border); }
+}
+
+.mb-1 { margin-bottom: 4px; }
+.mb-2 { margin-bottom: 8px; }
+
+.btn-link { background: none; border: none; color: var(--primary); font-weight: 700; cursor: pointer; text-decoration: underline; padding: 0; }
+.btn-link:hover { color: var(--primary-hover); }
+
+/* ══ Détail Modal Logic ══ */
+
+.detail-item.full { grid-column: 1 / -1; }
+
+/* ══ Espacements et rendus partagés par les onglets (ex-styles en ligne) ══ */
+
+/* Fenêtres de confirmation et de saisie */
+.confirm-intro { margin-bottom: 16px; }
+.confirm-intro-court { margin-bottom: 12px; }
+.confirm-note { margin-top: 12px; }
+.modal-intro { margin-bottom: 20px; }
+.section-title-espace-large { margin-top: 24px; }
+
+/* En-tête et corps de la carte « liste des demandes » */
+.liste-entete {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+.liste-corps { padding: 0; }
+.liste-chargement { padding: 24px; }
+.icone-ajout { font-size: 18px; margin-right: 6px; }
+.icone-vide { font-size: 40px; color: var(--text-muted); }
+
+/* Onglet validation */
+.motif-rejet-liste { margin-top: 4px; max-width: 180px; }
+.actions-decision { display: flex; gap: 6px; justify-content: center; }
+
+/* Onglet trimestres */
+.trimestres-note { margin-top: 4px; }
+.icone-titre-ouverture { color: var(--primary); vertical-align: middle; margin-right: 8px; }
+.icone-titre-cloture { color: var(--danger); vertical-align: middle; margin-right: 8px; font-size: 20px; }
+.icone-bouton { font-size: 16px; }
+.modal-loading-icon.modal-loading-icon-cloture { color: var(--danger); }
+
+/* Page */
+.contenu-amenagement { padding-top: 24px; padding-bottom: 300px; }

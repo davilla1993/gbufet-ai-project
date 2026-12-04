@@ -1,0 +1,24 @@
+# Profil de développement (profil par défaut, voir application.yml). Valeurs publiques : jamais en production.
+server:
+  port: 8090
+
+spring:
+  application:
+    name: gbufet-admin-server
+  security:
+    user:
+      name: ${SBA_ADMIN_USER:admin}
+      password: ${SBA_ADMIN_PASSWORD:admin}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    root: INFO
+    de.codecentric.boot.admin: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

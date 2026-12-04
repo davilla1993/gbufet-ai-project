@@ -1,0 +1,161 @@
+
+<!-- Modal approbation (irréversible) -->
+@if (showApprouverModal()) {
+  <dialog appModale class="modal-content" (fermer)="showApprouverModal.set(false)" role="alertdialog" [fermableParFond]="true">
+      <div class="modal-header modal-header-warning">
+        <h3 class="modal-title">Confirmer l'approbation</h3>
+      </div>
+      <div class="modal-body">
+        @if (selectedAmenagement(); as a) {
+          <p class="confirm-intro-court">
+            Vous êtes sur le point d'approuver cette demande de <strong>{{ typeLabel(a.type!) }}</strong> :
+          </p>
+          <div class="confirm-box danger-bg mb-2">
+            <strong>SOURCE (−) :</strong>
+            {{ a.sourceLigne?.direction?.code }} — {{ a.sourceLigne?.nomenclature?.code }}
+            ({{ a.sourceLigne?.nomenclature?.libelle }})<br>
+            <span class="text-xs text-muted">{{ a.sourceLigne?.nomActivite }}</span>
+          </div>
+          <div class="confirm-box success-bg mb-2">
+            <strong>CIBLE (+) :</strong>
+            {{ a.cibleLigne?.direction?.code }} — {{ a.cibleLigne?.nomenclature?.code }}
+            ({{ a.cibleLigne?.nomenclature?.libelle }})<br>
+            <span class="text-xs text-muted">{{ a.cibleLigne?.nomActivite }}</span>
+          </div>
+          <div class="confirm-box primary-bg text-center mb-3">
+            <strong>MONTANT : {{ formatAmount(a.montant) }} FCFA</strong>
+          </div>
+          <div class="alert-irreversible">
+            <span class="material-icons-round mi">warning</span> Cette action est <strong>irréversible</strong>. Le virement sera appliqué <strong>immédiatement</strong> sur les lignes budgétaires.
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" [disabled]="loadingAction()" (click)="showApprouverModal.set(false)">Annuler</button>
+        <button class="btn btn-primary" [disabled]="loadingAction()" (click)="confirmerApprobation()">
+          {{ loadingAction() ? 'Approbation…' : 'Approuver et appliquer' }}
+        </button>
+      </div>
+    </dialog>
+}
+
+<!-- Modal rejet -->
+@if (showRejeterModal()) {
+  <dialog appModale class="modal-content" (fermer)="showRejeterModal.set(false)">
+      <div class="modal-header modal-header-danger">
+        <h3 class="modal-title">Rejeter la demande</h3>
+      </div>
+      <div class="modal-body">
+        @if (selectedAmenagement(); as a) {
+          <p class="confirm-intro">
+            Vous êtes sur le point de rejeter cette demande de <strong>{{ typeLabel(a.type!) }}</strong>
+            soumise par <strong>{{ a.soumisParNom }}</strong>.
+          </p>
+          <div class="form-group">
+            <label class="form-label">Motif de rejet <span class="req" aria-hidden="true">*</span></label>
+            <textarea class="form-input" rows="3" placeholder="Indiquez la raison du rejet…"
+                      [value]="motifRejet()"
+                      (input)="motifRejet.set($any($event.target).value)"></textarea>
+            @if (!motifRejet().trim()) {
+              <span class="field-error" role="alert">Le motif de rejet est obligatoire.</span>
+            }
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" [disabled]="loadingAction()" (click)="showRejeterModal.set(false)">Annuler</button>
+        <button class="btn btn-danger" [disabled]="loadingAction() || !motifRejet().trim()" (click)="confirmerRejet()">
+          {{ loadingAction() ? 'Rejet…' : 'Confirmer le rejet' }}
+        </button>
+      </div>
+    </dialog>
+}
+
+<div class="card">
+  <div class="card-header liste-entete">
+    <div>
+      <h2 class="card-title">Demandes d'aménagement budgétaire</h2>
+      <p class="text-muted text-sm">Virements et réaffectations soumis par le CDFM : à valider, approuvés ou rejetés.</p>
+    </div>
+    <div class="statut-filtres" role="group" aria-label="Filtrer les demandes par statut">
+      @for (f of FILTRES; track f.value) {
+        <button type="button" class="btn" [class.btn-primary]="filtreStatut() === f.value"
+                [class.btn-ghost]="filtreStatut() !== f.value" [attr.aria-pressed]="filtreStatut() === f.value"
+                (click)="onFiltreStatutChange(f.value)">{{ f.label }}</button>
+      }
+    </div>
+  </div>
+  <ng-content select="[feedback]" />
+  <div class="card-body liste-corps">
+    @if (loadingAmenagements()) {
+      <div class="text-muted liste-chargement">Chargement…</div>
+    } @else if (amenagements().length === 0) {
+      <div class="empty-state">
+        <span class="material-icons-round icone-vide">inbox</span>
+        <p>Aucune demande trouvée.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Source</th>
+              <th>Cible</th>
+              <th class="text-right">Montant</th>
+              <th>Soumis par</th>
+              <th>Statut</th>
+              <th class="text-center">Actions</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of amenagements(); track a.publicId) {
+              <tr>
+                <td class="text-xs font-mono">{{ a.createdAt | date:'dd/MM/yyyy HH:mm' }}</td>
+                <td>
+                  <span class="badge" [ngClass]="a.type === 'VIREMENT_CREDIT' ? 'badge-virement' : 'badge-reaffectation'">
+                    {{ a.type === 'VIREMENT_CREDIT' ? 'Virement' : 'Réaffectation' }}
+                  </span>
+                </td>
+                <td class="text-sm">
+                  <div class="font-mono text-xs">{{ a.sourceLigne?.nomenclature?.code }}</div>
+                  <div class="text-muted text-xs">{{ a.sourceLigne?.direction?.code }} · {{ a.sourceLigne?.nomenclature?.libelle }}</div>
+                </td>
+                <td class="text-sm">
+                  <div class="font-mono text-xs">{{ a.cibleLigne?.nomenclature?.code }}</div>
+                  <div class="text-muted text-xs">{{ a.cibleLigne?.direction?.code }} · {{ a.cibleLigne?.nomenclature?.libelle }}</div>
+                </td>
+                <td class="text-right font-mono font-bold">{{ formatAmount(a.montant) }}</td>
+                <td class="text-sm">{{ a.soumisParNom }}</td>
+                <td>
+                  @if (a.statut === 'EN_ATTENTE_OD') {
+                    <span class="badge badge-warning">En attente</span>
+                  } @else if (a.statut === 'APPROUVE') {
+                    <span class="badge badge-success">Approuvé</span>
+                  } @else {
+                    <span class="badge badge-danger">Rejeté</span>
+                  }
+                </td>
+                <td class="text-center">
+                  @if (a.statut === 'EN_ATTENTE_OD') {
+                    <div class="actions-decision">
+                      <button class="btn btn-sm btn-primary" (click)="ouvrirApprouver(a)">Approuver</button>
+                      <button class="btn btn-sm btn-outline-danger" (click)="ouvrirRejeter(a)">Rejeter</button>
+                    </div>
+                  } @else {
+                    <span class="text-muted text-xs">—</span>
+                  }
+                </td>
+                <td class="text-center">
+                  <button class="btn-link text-xs" (click)="detail.emit(a)">Détails</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+</div>

@@ -1,0 +1,47 @@
+:host { display: block; position: relative; }
+
+.ss-trigger {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%; min-height: 38px; padding: 6px 10px 6px 12px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  background: var(--bg-surface); color: var(--text-main);
+  font-size: 14px; cursor: pointer; box-sizing: border-box; outline: none;
+  &:hover { border-color: var(--text-muted); }
+  &:focus-visible, &.ss-open { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+  &.ss-invalid { border-color: var(--danger); }
+  &.ss-disabled { background: var(--bg-subtle); color: var(--text-muted); cursor: not-allowed; }
+}
+.ss-value { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ss-placeholder { flex: 1; color: var(--text-muted); }
+.ss-caret { color: var(--text-muted); font-size: 20px; flex-shrink: 0; }
+.ss-clear {
+  display: inline-flex; padding: 2px; border: none; background: none; border-radius: var(--radius-sm);
+  color: var(--text-muted); cursor: pointer; flex-shrink: 0;
+  .mi { font-size: 16px; }
+  &:hover { background: var(--danger-bg); color: var(--danger); }
+}
+
+.ss-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 500;
+  background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); overflow: hidden;
+}
+.ss-search {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  border-bottom: 1px solid var(--border); background: var(--bg-subtle);
+  .mi { font-size: 18px; color: var(--text-muted); }
+  input { flex: 1; border: none; outline: none; background: transparent; font: inherit; font-size: 14px; color: var(--text-main); }
+}
+.ss-options { max-height: 280px; overflow-y: auto; }
+.ss-group {
+  position: sticky; top: 0; display: flex; align-items: center; gap: 8px;
+  padding: 6px 12px; background: var(--bg-subtle);
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; color: var(--text-main);
+}
+.ss-option {
+  padding: 8px 12px; cursor: pointer; font-size: 13px; border-left: 3px solid transparent;
+  &.ss-active { background: var(--primary-light); }
+  &.ss-selected { border-left-color: var(--primary); font-weight: 600; }
+}
+.ss-empty { padding: 16px; text-align: center; font-size: 13px; color: var(--text-muted); }

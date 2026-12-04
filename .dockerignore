@@ -1,0 +1,13 @@
+# Contexte de build des images (deploy/) : sources seulement, jamais d'artefacts locaux ni de secrets
+.git
+.idea
+.vscode
+.env
+**/.env
+**/node_modules
+**/dist
+**/.angular
+**/target
+**/logs
+docs
+deploy/out

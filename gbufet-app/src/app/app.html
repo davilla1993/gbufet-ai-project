@@ -1,0 +1,16 @@
+@if (isLoginPage()) {
+  <router-outlet></router-outlet>
+} @else {
+  <a class="lien-evitement" href="#contenu" (click)="allerAuContenu($event)">Aller au contenu</a>
+  <div class="app-container">
+    <app-sidebar></app-sidebar>
+    <main class="main-content" id="contenu" tabindex="-1">
+      <app-header></app-header>
+      <div class="content-wrapper">
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+  </div>
+}
+
+<app-toast></app-toast>

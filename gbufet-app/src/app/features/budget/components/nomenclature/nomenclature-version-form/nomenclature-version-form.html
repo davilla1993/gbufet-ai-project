@@ -1,0 +1,33 @@
+<dialog appModale class="modal-dialog version-dialog" (fermer)="annuler.emit()">
+  <div class="card modal-content">
+    <div class="card-header">
+      <h3 class="card-title">{{ source() ? 'Dupliquer la version' : 'Nouvelle version' }}</h3>
+      <button class="btn btn-ghost" (click)="annuler.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-grid form-grid-simple">
+          <div class="form-group">
+            <label for="nomenclature-version-code" class="form-label">Code <span class="req" aria-hidden="true">*</span></label>
+            <input id="nomenclature-version-code" aria-required="true" type="text" class="form-input font-mono" formControlName="code" placeholder="Ex: V2027-01">
+          </div>
+          <div class="form-group">
+            <label for="nomenclature-version-libelle" class="form-label">Libellé <span class="req" aria-hidden="true">*</span></label>
+            <input id="nomenclature-version-libelle" aria-required="true" type="text" class="form-input" formControlName="libelle" placeholder="Ex: Nomenclature Budgétaire 2027">
+          </div>
+        </div>
+        @if (source()) {
+          <div class="alert-info duplication-info">
+            <span class="material-icons-round mi">lightbulb</span> La duplication copiera toute la hiérarchie d'éléments de la version source vers la nouvelle.
+          </div>
+        }
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="annuler.emit()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid">
+            {{ source() ? 'Dupliquer' : 'Créer' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>

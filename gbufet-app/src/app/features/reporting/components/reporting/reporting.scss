@@ -1,0 +1,503 @@
+:host {
+  display: block;
+  background: var(--bg-app);
+  min-height: calc(100 * var(--vh));
+}
+
+/* ══ FILTRES STICKY ════════════════════════════════════════════════════════ */
+.filters-sticky {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 24px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+}
+
+.filters-container {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  max-width: 1600px;
+  margin: 0 auto;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #475569; /* Gris plus sombre (slate-600) */
+    letter-spacing: 0.05em;
+  }
+
+  select, input {
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--text-light); /* Border plus visible (slate-400) */
+    background: white;
+    font-size: 13px;
+    color: var(--text-main);
+    outline: none;
+    transition: all 0.2s;
+    min-width: 140px;
+
+    &:hover {
+      border-color: var(--text-muted);
+    }
+
+    &:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+  }
+
+  .date-inputs {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    span { font-size: 12px; color: var(--text-muted); }
+  }
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+/* ══ BOUTONS ════════════════════════════════════════════════════════════════ */
+.btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+
+  &.btn-primary {
+    background: var(--primary);
+    color: white;
+    &:hover { background: var(--primary-hover); }
+    &:disabled { opacity: 0.6; cursor: not-allowed; }
+  }
+
+  &.btn-outline {
+    background: white;
+    border-color: var(--primary);
+    color: var(--primary);
+    &:hover { background: var(--primary-light); }
+  }
+
+  &.btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    &:hover { background: var(--bg-app); color: var(--text-main); }
+  }
+}
+
+/* ══ RÉVOLUTION A4 ══════════════════════════════════════════════════════════ */
+.report-viewport {
+  padding: 40px 20px;
+  display: flex;
+  justify-content: center;
+  background: var(--bg-subtle);
+}
+
+.report-page {
+  background: white;
+  width: 29.7cm; /* Paysage A4 */
+  min-height: 21cm;
+  padding: 2cm;
+  box-sizing: border-box;
+  position: relative;
+  font-family: inherit;
+  color: var(--text-main);
+}
+
+.shadow-premium {
+  box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+}
+
+/* ══ EN-TÊTE ADMINISTRATIF ═════════════════════════════════════════════════ */
+.doc-header {
+  display: grid;
+  grid-template-columns: 1fr 100px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0;
+}
+
+.header-left, .header-right {
+  text-align: center;
+}
+
+.ministry, .country {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.5;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.service {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.motto {
+  font-size: 12px;
+  font-weight: 600;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+.hr-thin {
+  height: 1px;
+  background: #000;
+  width: 36px;
+  margin: 5px auto;
+}
+
+.header-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.coat-of-arms {
+  width: 72px;
+  display: block;
+  margin: 0 auto;
+}
+
+.header-star {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: #374151;
+  margin-top: 2px;
+}
+
+.date-now {
+  font-size: 12px;
+  font-style: italic;
+  margin-top: 4px;
+  color: #374151;
+}
+
+.doc-divider {
+  border: none;
+  border-top: 2px solid var(--text-main);
+  margin: 10px 0 16px;
+}
+
+/* ══ TITRE DU RAPPORT ══════════════════════════════════════════════════════ */
+.doc-title-box {
+  text-align: center;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.doc-title {
+  font-size: 16px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  margin: 0 0 6px;
+  color: #0f172a;
+}
+
+.doc-subtitle {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-main);
+  margin-bottom: 4px;
+}
+
+.doc-ref {
+  font-size: 12px;
+  color: #475569;
+  margin-top: 4px;
+}
+
+/* ══ TABLEAU DE RAPPORT ════════════════════════════════════════════════════ */
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  table-layout: fixed;
+
+  th {
+    background: #1e3a5f;
+    color: white;
+    border: 1px solid #000;
+    padding: 8px 6px;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    text-align: left;
+    line-height: 1.3;
+  }
+
+  td {
+    border: 1px solid var(--text-light);
+    padding: 5px 6px;
+    font-size: 12px;
+    vertical-align: middle;
+    line-height: 1.3;
+  }
+
+  /* Colonnes fixes */
+  .col-code   { width: 52px; }
+  .col-tri    { width: 36px; }
+  .col-qty    { width: 38px; }
+  .col-pu     { width: 80px; }
+  .col-amount { width: 92px; }
+  .col-taux   { width: 46px; }
+  .col-libelle { /* flex — reste disponible */ }
+
+  /* ── Niveaux hiérarchiques ─────────────────────────────────────── */
+  .row-article {
+    background: var(--text-main);
+    color: white;
+    td {
+      font-weight: 900;
+      font-size: 12px;
+      border-color: #000;
+    }
+  }
+
+  .row-paragraphe {
+    background: var(--border);
+    td {
+      font-weight: 700;
+      font-size: 12px;
+      border-color: var(--text-light);
+    }
+    .col-libelle { padding-left: 14px; }
+  }
+
+  .row-compte {
+    background: var(--bg-subtle);
+    td {
+      font-weight: 600;
+      font-size: 12px;
+      border-color: var(--border-strong);
+    }
+    .col-libelle { padding-left: 24px; }
+  }
+
+  .row-activite {
+    background: white;
+    td {
+      font-weight: 400;
+      font-size: 12px;
+      color: #334155;
+      border-color: var(--border);
+    }
+    .col-libelle { padding-left: 36px; font-style: italic; }
+  }
+
+  .neg { color: var(--danger); }
+
+  .total-row {
+    background: var(--bg-subtle);
+    font-weight: 900;
+    td {
+      border-top: 2px solid #000;
+      font-size: 12px;
+    }
+  }
+
+  .total-label { font-weight: 900; font-size: 12px; }
+
+  .empty-msg {
+    padding: 40px;
+    text-align: center;
+    font-style: italic;
+    color: var(--text-muted);
+  }
+}
+
+.active-filters-summary {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  display: flex;
+  gap: 16px;
+}
+
+/* ══ SIGNATURES ════════════════════════════════════════════════════════════ */
+.signature-zone {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 60px;
+  gap: 40px;
+}
+
+.sig-box {
+  flex: 1;
+  text-align: center;
+}
+
+.sig-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  margin-bottom: 60px;
+}
+
+.sig-space {
+  height: 40px;
+}
+
+/* ══ PIED DE PAGE ══════════════════════════════════════════════════════════ */
+.doc-footer {
+  position: absolute;
+  bottom: 1cm;
+  left: 2cm;
+  right: 2cm;
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-light);
+  border-top: 1px solid var(--bg-subtle);
+  padding-top: 10px;
+}
+
+/* ══ UTILITAIRES ═══════════════════════════════════════════════════════════ */
+
+.loader {
+  width: 14px; height: 14px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ══ IMPRESSION ════════════════════════════════════════════════════════════ */
+@media print {
+  .titre-ecran-etats, .filters-sticky, app-sidebar, app-header {
+    display: none !important;
+  }
+
+  .report-viewport {
+    padding: 0;
+    background: transparent;
+  }
+
+  .report-page {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    box-shadow: none !important;
+    border: none;
+  }
+
+  /* ── En-tête : plus compact à l'impression ─────────────────── */
+  .doc-header {
+    grid-template-columns: 1fr 80px 1fr;
+  }
+
+  .coat-of-arms { width: 60px; }
+
+  /* ── Traits du tableau : forcer couleurs visibles à l'impression ── */
+  .report-table {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+
+    th, td {
+      border: 1px solid #000 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .total-row td { border-top: 2px solid #000 !important; }
+  }
+
+  /* ── Largeurs à l'impression (A4 paysage, ~1030 px utiles) : les montants à 11 chiffres
+     (« 15 000 000 000 ») tiennent dans leur colonne ; la désignation prend le reste. ── */
+  .report-table {
+    .col-code   { width: 60px; }
+    .col-pu     { width: 96px; }
+    .col-amount { width: 106px; }
+    th, td { font-size: 11px; }
+    td.text-right { white-space: nowrap; }
+  }
+
+  /* ── Répétition de l'en-tête du tableau sur chaque page ───── */
+  .report-table {
+    thead { display: table-header-group; }
+    /* Le total ne figure qu'une fois, à la fin : un tfoot serait répété en bas de chaque page */
+    tfoot { display: table-row-group; }
+
+    /* Empêche la coupure d'une ligne à cheval sur deux pages */
+    tr {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    /* Les lignes "article" démarrent toujours sur la même page que leurs enfants */
+    .row-article {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+
+    .row-paragraphe {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+  }
+
+  /* ── Masque la zone de signatures si la table déborde ─────── */
+  .signature-zone { margin-top: 24px; }
+
+  /* ── Numérotation des pages : uniquement dans les marges (@page ci-dessous). Le pied de page
+     de l'écran est masqué : fixe, il recouvrait le bas du tableau, et counter(pages) n'existe
+     pas hors des marges (affichait « 0 / 0 »). ───────────────────────────────────────────── */
+  .doc-footer { display: none; }
+
+  @page {
+    size: A4 landscape;
+    margin: 1.2cm 1.5cm;
+    counter-increment: page;
+
+    @bottom-right {
+      content: "Page " counter(page) " / " counter(pages);
+      font-size: 9px;
+      color: var(--text-light);
+      font-family: inherit;
+    }
+
+    @bottom-left {
+      content: "Généré par SYGEFE - Usage interne";
+      font-size: 9px;
+      color: var(--text-light);
+      font-family: inherit;
+    }
+  }
+
+  :host, body { background: white; }
+}
+
+/* Titre d'écran (le titre du document imprimé est dans l'en-tête officiel) */
+.titre-ecran-etats { margin: 0 0 12px; }

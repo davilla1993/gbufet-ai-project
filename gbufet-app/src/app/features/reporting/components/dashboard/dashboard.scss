@@ -1,0 +1,49 @@
+@use 'dashboard-common';
+
+/* ══ En-tête ════════════════════════════════════════════════════════════════ */
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 24px; gap: 16px;
+}
+.page-title { font-size: 20px; font-weight: 700; color: var(--text-main); margin: 0; }
+.page-sub   { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.page-actions { display: flex; align-items: center; gap: 10px; }
+
+.exercice-sel {
+  min-width: 260px; max-width: 320px; padding: 7px 10px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border-strong);
+  background: var(--bg-surface); font-size: 13px; font-weight: 500;
+  color: var(--text-main); outline: none;
+}
+
+/* ── Écran d'accueil (rôles sans dashboard) ───────────────────────────────── */
+.welcome-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 80px 40px;
+  text-align: center;
+}
+
+.welcome-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  color: var(--primary);
+  opacity: 0.6;
+}
+
+.welcome-title {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 0 0 10px;
+}
+
+.welcome-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.7;
+  max-width: 420px;
+  margin: 0;
+}

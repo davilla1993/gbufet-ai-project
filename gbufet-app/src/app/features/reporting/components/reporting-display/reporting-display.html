@@ -1,0 +1,154 @@
+<div class="page-container">
+  <header class="page-header">
+    <div class="header-content">
+      <div class="header-titles">
+        <h1 class="page-title">Reporting budgétaire</h1>
+        <p class="page-subtitle">Consultation de l'exécution du budget (vue hiérarchique)</p>
+      </div>
+    </div>
+  </header>
+
+  <div class="filter-card card">
+    <div class="card-body">
+      <form [formGroup]="filterForm" class="filter-grid">
+        <div class="form-group">
+          <label for="reporting-display-exercice-id" class="form-label">Exercice Budgétaire</label>
+          <select id="reporting-display-exercice-id" class="form-input" formControlName="exerciceId" (change)="refreshData()">
+            @for (ex of exercices(); track ex.publicId) {
+              <option [value]="ex.publicId">{{ ex.annee }} ({{ ex.statut }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="reporting-display-direction-id" class="form-label">Direction</label>
+          <select id="reporting-display-direction-id" class="form-input" formControlName="directionId" (change)="refreshData()">
+            <option value="">Toutes les directions</option>
+            @for (d of directions(); track d.publicId) {
+              <option [value]="d.publicId">{{ d.code }} - {{ d.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="reporting-display-trimestre" class="form-label">Trimestre</label>
+          <select id="reporting-display-trimestre" class="form-input" formControlName="trimestre" (change)="refreshData()">
+            <option value="">Tous les trimestres</option>
+            <option value="1">Trimestre 1</option>
+            <option value="2">Trimestre 2</option>
+            <option value="3">Trimestre 3</option>
+            <option value="4">Trimestre 4</option>
+          </select>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="loading-state">
+      <span class="spinner large"></span>
+      <p>Chargement des données en cours…</p>
+    </div>
+  } @else {
+    <div class="card tree-card">
+      <div class="card-body no-pad">
+        
+        <div class="tree-header">
+          <div class="tree-col-nom">Nomenclature</div>
+          <div class="tree-col-num">Prévisionnel</div>
+          <div class="tree-col-num">Engagé / liquidé</div>
+          <div class="tree-col-num">Disponible</div>
+          <div class="tree-col-num">Taux d'exécution</div>
+        </div>
+
+        <div class="tree-container">
+          @if (articles().length === 0) {
+            <div class="empty-state text-center text-muted">
+              Aucune nomenclature trouvée.
+            </div>
+          } @else {
+            @for (article of articles(); track article.publicId) {
+              @let statA = getStats(article.publicId!);
+              
+              <div class="tree-article-block">
+                <!-- NIVEAU 1 : ARTICLE -->
+                <div class="tree-row level-1" (click)="toggle(article.publicId!)">
+                  <div class="tree-col-nom flex items-center gap-2">
+                    <span class="tree-toggle">{{ isExpanded(article.publicId!) ? '▾' : '▸' }}</span>
+                    <span class="tree-code badge badge-dark">{{ article.code }}</span>
+                    <span class="tree-label font-bold">{{ article.libelle }}</span>
+                  </div>
+                  <div class="tree-col-num font-mono font-bold">{{ formatAmount(statA.prev) }}</div>
+                  <div class="tree-col-num font-mono font-bold text-info">{{ formatAmount(statA.exec) }}</div>
+                  <div class="tree-col-num font-mono font-bold" [class.text-danger]="statA.disp < 0" [class.text-success]="statA.disp >= 0">
+                    {{ formatAmount(statA.disp) }}
+                  </div>
+                  <div class="tree-col-num font-mono font-bold">
+                    <div class="progress-wrapper" [title]="statA.taux + '%'">
+                      <div class="progress-bar">
+                        <div class="progress-fill" [style.width.%]="statA.taux > 100 ? 100 : statA.taux" [class.bg-danger]="statA.taux > 100"></div>
+                      </div>
+                      <span class="progress-text">{{ statA.taux }}%</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- NIVEAU 2 : PARAGRAPHES -->
+                @if (isExpanded(article.publicId!)) {
+                  @let paragraphes = getChildren(article.publicId!);
+                  @if (paragraphes.length === 0) {
+                    <div class="tree-row level-2 text-muted italic pl-12 py-2">Aucun paragraphe rattaché.</div>
+                  } @else {
+                    @for (para of paragraphes; track para.publicId) {
+                      @let statP = getStats(para.publicId!);
+                      
+                      <div class="tree-row level-2" (click)="toggle(para.publicId!)">
+                        <div class="tree-col-nom flex items-center gap-2 pl-6">
+                          <span class="tree-toggle">{{ isExpanded(para.publicId!) ? '▾' : '▸' }}</span>
+                          <span class="tree-code badge badge-secondary">{{ para.code }}</span>
+                          <span class="tree-label font-medium">{{ para.libelle }}</span>
+                        </div>
+                        <div class="tree-col-num font-mono">{{ formatAmount(statP.prev) }}</div>
+                        <div class="tree-col-num font-mono text-info">{{ formatAmount(statP.exec) }}</div>
+                        <div class="tree-col-num font-mono" [class.text-danger]="statP.disp < 0" [class.text-success]="statP.disp >= 0">
+                          {{ formatAmount(statP.disp) }}
+                        </div>
+                        <div class="tree-col-num font-mono">{{ statP.taux }}%</div>
+                      </div>
+
+                      <!-- NIVEAU 3 : LIGNES -->
+                      @if (isExpanded(para.publicId!)) {
+                        @let lignesNom = getChildren(para.publicId!);
+                        @if (lignesNom.length === 0) {
+                          <div class="tree-row level-3 text-muted italic pl-16 py-2">Aucune ligne rattachée.</div>
+                        } @else {
+                          @for (ligne of lignesNom; track ligne.publicId) {
+                            @let statL = getStats(ligne.publicId!);
+                            
+                            <div class="tree-row level-3">
+                              <div class="tree-col-nom flex items-center gap-2 pl-12">
+                                <span class="tree-toggle invisible">▸</span>
+                                <span class="tree-code text-primary font-mono text-xs">{{ ligne.code }}</span>
+                                <span class="tree-label text-sm">{{ ligne.libelle }}</span>
+                              </div>
+                              <div class="tree-col-num font-mono text-sm">{{ formatAmount(statL.prev) }}</div>
+                              <div class="tree-col-num font-mono text-sm text-info">{{ formatAmount(statL.exec) }}</div>
+                              <div class="tree-col-num font-mono text-sm" [class.text-danger]="statL.disp < 0" [class.text-success]="statL.disp >= 0">
+                                {{ formatAmount(statL.disp) }}
+                              </div>
+                              <div class="tree-col-num font-mono text-sm">{{ statL.taux }}%</div>
+                            </div>
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              </div>
+            }
+          }
+        </div>
+      </div>
+    </div>
+  }
+</div>

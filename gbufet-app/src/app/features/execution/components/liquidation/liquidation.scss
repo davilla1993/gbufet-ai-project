@@ -1,0 +1,41 @@
+@use 'liquidation-common';
+
+/* ══════════════════════════════════════════════════════════
+   LIQUIDATIONS — styles de la page unifiée
+   ══════════════════════════════════════════════════════════ */
+
+/* ── Onglets ── */
+.tabs-container {
+  display: flex; gap: 0;
+  border-bottom: 2px solid var(--border);
+  margin-bottom: 0;
+}
+.tab-btn {
+  padding: 10px 20px;
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--text-muted); background: none; border: none;
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  cursor: pointer; transition: color 0.15s, border-color 0.15s;
+  &:hover { color: var(--primary); }
+  &.active { color: var(--primary); border-bottom-color: var(--primary); }
+}
+
+/* ── Cible de rejet ── */
+.reject-target {
+  display: flex; gap: 12px; align-items: center;
+  padding: 10px 14px; background: var(--bg-subtle);
+  border-radius: 6px; margin-bottom: 8px; flex-wrap: wrap;
+}
+
+/* ── Recherche en tête du tableau (même présentation que l'écran des lignes budgétaires) ── */
+.table-toolbar {
+  padding: 1rem; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+}
+.form-input.search-input {
+  max-width: 300px; border: 1px solid var(--border-strong); border-radius: 0.5rem;
+  padding: 0.5rem 1rem; outline: none; transition: border-color 0.2s;
+  background-color: #ffffff;
+
+  &:focus { border-color: var(--primary); }
+}

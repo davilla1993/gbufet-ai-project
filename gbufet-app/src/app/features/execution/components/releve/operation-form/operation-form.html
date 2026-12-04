@@ -1,0 +1,175 @@
+<div class="page-header">
+  <div>
+    <button class="btn btn-ghost back-btn" (click)="closed.emit()">← Retour au relevé</button>
+    <h1 class="page-title page-title-sous-retour">
+      @if (editing) { Modifier l'opération } @else { Nouvelle opération }
+    </h1>
+    <div class="page-sub">
+      @if (editing) { Modifier les détails de l'opération en brouillon. }
+      @else { Enregistrer un crédit ou un débit sur le compte Fonds d'Équipement. }
+    </div>
+  </div>
+</div>
+
+@if (errorMessage()) {
+  <div class="error-banner"><span class="material-icons-round mi">warning</span> {{ errorMessage() }}</div>
+}
+
+<div>
+  <div class="form-layout">
+
+    <!-- Colonne gauche : formulaire -->
+    <div class="card form-card">
+      <div class="card-body">
+        <form [formGroup]="operationForm">
+          <!-- Type d'opération -->
+          @let currentType = operationForm.get('typeOperation')?.value;
+          <div class="section-title">Type d'opération</div>
+          <div class="type-selector">
+            <button type="button" class="type-btn" [class.active]="currentType === 'CREDIT'" [attr.aria-pressed]="currentType === 'CREDIT'"
+                    (click)="operationForm.patchValue({typeOperation: 'CREDIT'})">
+              <span class="type-icon" aria-hidden="true">↑</span>
+              <div>
+                <div class="type-label">Crédit</div>
+                <div class="type-sub">Alimentation du compte (dotation, virement entrant…)</div>
+              </div>
+            </button>
+            <!-- Compte à découvert : aucun débit manuel possible (sauf brouillon de débit déjà saisi) -->
+            <button type="button" class="type-btn" [class.active]="currentType === 'DEBIT'" [attr.aria-pressed]="currentType === 'DEBIT'"
+                    [disabled]="debitImpossible && currentType !== 'DEBIT'"
+                    (click)="operationForm.patchValue({typeOperation: 'DEBIT'})">
+              <span class="type-icon" aria-hidden="true">↓</span>
+              <div>
+                <div class="type-label">Débit</div>
+                <div class="type-sub">Prélèvement sur le compte (paiement, retrait…)</div>
+              </div>
+            </button>
+          </div>
+
+          @if (solde() !== null) {
+            <div class="solde-hint" [class.low]="(solde() ?? 0) <= 0">
+              Solde disponible : <strong>{{ formatAmount(solde()) }} FCFA</strong>
+              @if (debitImpossible) { — compte à découvert : aucun débit n'est possible. }
+            </div>
+          }
+
+          <!-- Montant et date -->
+          <div class="section-title section-title-espace">Montant et date</div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="operation-montant" class="form-label">Montant (FCFA) <span class="req" aria-hidden="true">*</span></label>
+              <input id="operation-montant" aria-required="true" type="text" appMontant class="form-input font-mono" formControlName="montant"
+                     [class.input-error]="operationForm.get('montant')?.value && !montantValide"
+                     placeholder="Ex : 1 000 000">
+              @if (operationForm.get('montant')?.touched) {
+                @if (operationForm.get('montant')?.hasError('required')) {
+                  <span class="field-error" role="alert">Le montant est obligatoire</span>
+                } @else if (operationForm.get('montant')?.hasError('min')) {
+                  <span class="field-error" role="alert">Le montant doit être positif</span>
+                } @else if (currentType === 'DEBIT' && !montantValide) {
+                  <span class="field-error" role="alert">Dépasse le solde ({{ formatAmount(solde()) }} FCFA)</span>
+                }
+              }
+            </div>
+            <div class="form-group">
+              <label for="operation-date-operation" class="form-label">Date de l'opération <span class="req" aria-hidden="true">*</span></label>
+              <input id="operation-date-operation" aria-required="true" type="date" class="form-input" formControlName="dateOperation">
+              @if (operationForm.get('dateOperation')?.touched && operationForm.get('dateOperation')?.hasError('required')) {
+                <span class="field-error" role="alert">La date est obligatoire</span>
+              }
+            </div>
+          </div>
+
+          <!-- Libellé & Référence -->
+          <div class="section-title section-title-espace">Description</div>
+          <div class="form-group full">
+            <label for="operation-libelle" class="form-label">Libellé <span class="req" aria-hidden="true">*</span></label>
+            <input id="operation-libelle" aria-required="true" type="text" class="form-input" formControlName="libelle" maxlength="300"
+                   placeholder="Ex : Dotation initiale exercice 2026">
+            @if (operationForm.get('libelle')?.touched) {
+              @if (operationForm.get('libelle')?.hasError('required')) {
+                <span class="field-error" role="alert">Le libellé est obligatoire</span>
+              } @else if (operationForm.get('libelle')?.hasError('minlength')) {
+                <span class="field-error" role="alert">Minimum 3 caractères</span>
+              }
+            }
+          </div>
+          <div class="form-group full">
+            <label for="operation-reference" class="form-label">Référence (optionnel)</label>
+            <input id="operation-reference" type="text" class="form-input font-mono" formControlName="reference" maxlength="100"
+                   placeholder="Ex : OP-2026-001">
+          </div>
+
+          <!-- Actions -->
+          <div class="form-actions">
+            <button type="button" class="btn btn-ghost" (click)="closed.emit()">Annuler</button>
+            <button type="button" class="btn btn-primary" [disabled]="operationForm.invalid || !montantValide || saving()" (click)="openConfirm()">
+              @if (saving()) { <span>Enregistrement…</span> } @else { <span>Enregistrer l'opération</span> }
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Colonne droite : guide -->
+    <div class="right-col">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Guide de saisie</h3></div>
+        <div class="card-body">
+          <div class="help-step"><div class="help-num">1</div><div>Choisissez le <strong>type d'opération</strong> : Crédit pour alimenter le compte, Débit pour prélever.</div></div>
+          <div class="help-step"><div class="help-num">2</div><div>Saisissez le <strong>montant</strong>. Pour un débit, il ne peut pas dépasser le solde disponible.</div></div>
+          <div class="help-step"><div class="help-num">3</div><div>Renseignez un <strong>libellé clair</strong> décrivant l'objet de l'opération.</div></div>
+          <div class="help-step"><div class="help-num">4</div><div>La <strong>référence</strong> est facultative mais recommandée pour la traçabilité.</div></div>
+          <div class="help-step"><div class="help-num">5</div><div>Enregistrez : l'opération est créée en <strong>brouillon</strong>. Elle doit ensuite être soumise puis validée ; le solde n'est mis à jour qu'à la validation.</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Modal de confirmation -->
+@if (showConfirm()) {
+  <dialog appModale class="modal-dialog" (fermer)="cancelConfirm()" role="alertdialog" [fermableParFond]="true">
+    <div class="card">
+      <div class="modal-header">
+        @let data = operationForm.value;
+        <div class="modal-icon">{{ data.typeOperation === 'CREDIT' ? '↑' : '↓' }}</div>
+        <div>
+          <h3 class="modal-title">Confirmer l'opération</h3>
+          <p class="modal-sub">Vérifiez les informations avant d'enregistrer.</p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="confirm-grid">
+          <div class="confirm-item">
+            <span class="confirm-label">Type</span>
+            <span class="confirm-val">{{ data.typeOperation === 'CREDIT' ? 'Crédit' : 'Débit' }}</span>
+          </div>
+          <div class="confirm-item">
+            <span class="confirm-label">Montant</span>
+            <span class="confirm-val primary font-mono font-bold">{{ formatAmount(data.montant) }} FCFA</span>
+          </div>
+          <div class="confirm-item">
+            <span class="confirm-label">Libellé</span>
+            <span class="confirm-val">{{ data.libelle }}</span>
+          </div>
+          @if (data.reference) {
+            <div class="confirm-item">
+              <span class="confirm-label">Référence</span>
+              <span class="confirm-val font-mono">{{ data.reference }}</span>
+            </div>
+          }
+          <div class="confirm-item">
+            <span class="confirm-label">Date</span>
+            <span class="confirm-val font-mono">{{ data.dateOperation }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="cancelConfirm()">Annuler</button>
+        <button class="btn btn-primary" (click)="confirmSave()">Enregistrer l'opération</button>
+      </div>
+    </div>
+  </dialog>
+}

@@ -1,0 +1,73 @@
+@use 'users-common';
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.page-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  font-weight: 400;
+}
+
+
+.pagination-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+}
+
+.text-main { color: var(--text-main); }
+
+// ── Badge délégation de rôle ──────────────────────────────────────────────────
+.badge-delegation {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 2px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 999px;
+  background: rgba(59, 130, 246, 0.12);
+  color: #1d4ed8;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  letter-spacing: 0.02em;
+}
+
+/* ══ Recherche et filtres de la liste ═════════════════════════════════════ */
+.filter-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  margin-bottom: 16px;
+}
+.filter-input {
+  padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: var(--radius-md); font-size: 13px;
+  background: var(--bg-surface); color: var(--text-main); outline: none;
+  &:focus { border-color: var(--primary); }
+}
+.filter-search { flex: 1 1 280px; min-width: 220px; }
+.filter-count { margin-left: auto; }
+
+.btn-plus { font-size: 16px; margin-right: 4px; line-height: 1; }
+.cell-message { padding: 24px; text-align: center; }
+
+/* Textes des fenêtres de confirmation et de réinitialisation */
+.modal-texte { font-size: 14px; color: var(--text-muted); line-height: 1.6; }
+.modal-texte-confirmation { margin: 0 0 4px; }
+.modal-texte-reset        { margin: 0 0 20px; }
+.modal-texte-envoye       { margin: 0 0 14px; }
+.modal-footer-envoye.modal-footer-envoye { margin-top: 20px; }

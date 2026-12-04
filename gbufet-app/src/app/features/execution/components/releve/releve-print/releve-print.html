@@ -1,0 +1,157 @@
+<!-- ══ Zone d'impression ════════════════════════════════════════════════════ -->
+<div class="print-only">
+  <!-- En-tête officielle -->
+  <div class="print-header">
+    <div class="print-header-col print-header-left">
+      <div class="print-ministry font-bold">MINISTÈRE DES FINANCES ET DU BUDGET</div>
+      <div class="print-ministry font-bold">SECRÉTARIAT GÉNÉRAL</div>
+      <div class="print-hr-thin rp-hr-ministere"></div>
+      <div class="print-ministry font-bold">DIRECTION GÉNÉRALE DU TRÉSOR<br>ET DE LA COMPTABILITÉ PUBLIQUE</div>
+    </div>
+    <div class="print-header-col print-header-center">
+      <img src="logo.png" alt="Armoiries" class="print-logo" />
+    </div>
+    <div class="print-header-col print-header-right">
+      <div class="print-republic font-bold">RÉPUBLIQUE TOGOLAISE</div>
+      <div class="print-motto italic">Travail — Liberté — Patrie</div>
+    </div>
+  </div>
+
+  <div class="print-hr rp-hr-entete"></div>
+
+  <!-- Titre Officiel -->
+  <div class="print-report-title rp-titre">
+    @if (activeTab() === 'VALIDATED') {
+      RELEVÉ DE COMPTE DU FONDS D'ÉQUIPEMENT
+    } @else if (activeTab() === 'PENDING') {
+      FONDS D'ÉQUIPEMENT — OPÉRATIONS EN ATTENTE DE VALIDATION
+    } @else {
+      FONDS D'ÉQUIPEMENT — OPÉRATIONS REJETÉES
+    }
+  </div>
+
+  <div class="print-date rp-date">
+    {{ compte()?.exerciceLibelle }}
+    <br>
+    <span class="rp-date-edition">Document généré le {{ today | date:'dd/MM/yyyy HH:mm' }}</span>
+  </div>
+
+  <!-- Synthèse du compte -->
+  <div class="rp-synthese">
+    <h3 class="rp-section-titre">
+      SYNTHÈSE DU COMPTE FONDS D'ÉQUIPEMENT
+    </h3>
+    <table class="print-table rp-table-sans-marge">
+      <thead>
+        <tr>
+          <th class="rp-th-designation">Désignation</th>
+          <th class="rp-th-montant">Montant (FCFA)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Total cumulé des crédits (Approvisionnements)</td>
+          <td class="rp-synthese-montant">{{ formatAmount(compte()?.totalCredits) }}</td>
+        </tr>
+        <tr>
+          <td>Total cumulé des débits (Prélèvements)</td>
+          <td class="rp-synthese-montant">{{ formatAmount(compte()?.totalDebits) }}</td>
+        </tr>
+        <tr class="print-total">
+          <td>Solde actuel disponible</td>
+          <td class="rp-synthese-solde">{{ formatAmount(compte()?.solde) }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tableau des Opérations -->
+  <div>
+    <h3 class="rp-section-titre">
+      DÉTAIL DES OPÉRATIONS ({{ operations().length }} Ligne(s) affichée(s))
+    </h3>
+    <table class="print-table">
+      <thead>
+        <tr>
+          <th class="rp-col-date">Date</th>
+          <th>Libellé / référence</th>
+          <th class="rp-col-montant">Débit (FCFA)</th>
+          <th class="rp-col-montant">Crédit (FCFA)</th>
+          @if (activeTab() === 'VALIDATED') {
+            <th class="rp-col-montant">Solde avant</th>
+            <th class="rp-col-montant">Solde après</th>
+          } @else {
+            <th class="rp-col-statut">Statut</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (op of operations(); track op.publicId) {
+          <tr>
+            <td class="rp-cell-date">{{ op.dateOperation | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <div class="rp-op-libelle">{{ op.libelle }}</div>
+              @if (op.reference) {
+                <div class="rp-op-reference">Réf: {{ op.reference }}</div>
+              }
+              @if (estDepassementAutorise(op)) {
+                <div class="rp-op-reference">Dépassement autorisé par le TGE</div>
+              }
+              @if (op.statutCode === 'FR3B' && op.motifRejet) {
+                <div class="rp-op-rejet">Motif de rejet : {{ op.motifRejet }}</div>
+              }
+            </td>
+            <td class="rp-cell-montant">
+              @if (op.typeOperation === 'DEBIT') {
+                {{ formatAmount(op.montant) }}
+              } @else {
+                <span class="rp-montant-absent">—</span>
+              }
+            </td>
+            <td class="rp-cell-montant">
+              @if (op.typeOperation === 'CREDIT') {
+                {{ formatAmount(op.montant) }}
+              } @else {
+                <span class="rp-montant-absent">—</span>
+              }
+            </td>
+            @if (activeTab() === 'VALIDATED') {
+              <td class="rp-cell-solde-avant">{{ formatAmount(op.soldeAvant) }}</td>
+              <td class="rp-cell-solde-apres">{{ formatAmount(op.soldeApres) }}</td>
+            } @else {
+              <td class="rp-cell-statut">
+                @if (op.statutCode === 'FR1') {
+                  Brouillon
+                } @else if (op.statutCode === 'FR2') {
+                  En attente validation
+                } @else if (op.statutCode === 'FR3A') {
+                  Validé
+                } @else if (op.statutCode === 'FR3B') {
+                  Rejeté
+                } @else {
+                  {{ op.statutCode }}
+                }
+              </td>
+            }
+          </tr>
+        }
+        @if (operations().length === 0) {
+          <tr>
+            <td [attr.colspan]="activeTab() === 'VALIDATED' ? 6 : 5" class="rp-aucune-operation">
+              Aucune opération enregistrée pour cet exercice dans cette catégorie.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Signature du TGE -->
+  <div class="rp-signatures">
+    <div class="rp-signature">
+      <div class="rp-signature-role">Le Trésorier Général de l'État (TGE)</div>
+      <div class="rp-signature-espace"></div>
+      <div class="rp-signature-mention">(Signature et cachet)</div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,250 @@
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- VUE LISTE                                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+@if (vue() === 'list') {
+
+  <!-- En-tête de page -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Liquidations</h1>
+      <div class="page-sub">{{ ecran.roleLabel() }}</div>
+    </div>
+    <app-liquidation-filtres
+      [exercices]="ecran.exercices()"
+      [exerciceId]="ecran.selectedExerciceId()"
+      [directions]="ecran.directions()"
+      [directionId]="ecran.filterDirection()"
+      [trimestre]="ecran.filterTrimestre()"
+      [canCreate]="ecran.droits().canCreate"
+      (exerciceChange)="ecran.changerExercice($event)"
+      (directionChange)="ecran.changerDirection($event)"
+      (trimestreChange)="ecran.changerTrimestre($event)"
+      (nouvelleLiquidation)="openForm()" />
+  </div>
+
+  <!-- Onglets -->
+  <div class="tabs-container" role="tablist">
+    <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'PENDING'" [class.active]="ecran.activeTab() === 'PENDING'"   (click)="ecran.setTab('PENDING')">
+      INSTANCES EN ATTENTE
+    </button>
+    <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'VALIDATED'" [class.active]="ecran.activeTab() === 'VALIDATED'" (click)="ecran.setTab('VALIDATED')">
+      INSTANCES VALIDÉES
+    </button>
+    <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'REJECTED'" [class.active]="ecran.activeTab() === 'REJECTED'"  (click)="ecran.setTab('REJECTED')">
+      INSTANCES REJETÉES
+    </button>
+  </div>
+
+  <!-- Barre d'actions — spécifique à chaque profil, visible uniquement sur l'onglet PENDING -->
+  @if (ecran.activeTab() === 'PENDING') {
+    <app-liquidation-actions
+      [droits]="ecran.droits()"
+      [selectedCount]="ecran.selectedCount()"
+      [totalMontant]="ecran.totalMontantSelected()"
+      [nextValidCode]="ecran.nextValidCode()"
+      [canReject]="ecran.canReject()"
+      [canValidate]="ecran.canValidate()"
+      [submitting]="ecran.submitting()"
+      [validating]="ecran.validating()"
+      [rejecting]="ecran.rejecting()"
+      (submit)="openSubmitConfirm()"
+      (validate)="openValidateConfirm()"
+      (reject)="openRejectModal()" />
+  }
+
+  <!-- Retour d'action — sous les boutons d'action, au-dessus du tableau -->
+  @if (ecran.actionSuccess()) {
+    <div class="feedback-banner" role="status"
+         [class.feedback-success]="!ecran.actionAttention()" [class.feedback-warning]="ecran.actionAttention()">
+      <span class="material-icons-round">{{ ecran.actionAttention() ? 'hourglass_top' : 'check_circle' }}</span>
+      <span class="feedback-text">{{ ecran.actionSuccess() }}</span>
+      <button type="button" class="feedback-close" (click)="ecran.actionSuccess.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+  @if (ecran.actionError()) {
+    <div class="feedback-banner feedback-error" role="alert">
+      <span class="material-icons-round">error</span>
+      <span class="feedback-text">{{ ecran.actionError() }}</span>
+      <button type="button" class="feedback-close" (click)="ecran.actionError.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+
+  <!-- Tableau (LiquidationsTableComponent) -->
+  <app-liquidations-table
+    [liquidations]="ecran.liquidations()"
+    [loading]="ecran.loading()"
+    [tab]="ecran.activeTab()"
+    [rechercheActive]="!!ecran.filterRecherche().trim()"
+    [selectionActive]="ecran.selectionActive()"
+    [selectableIds]="ecran.selectableIds()"
+    [selectedIds]="ecran.selectedIds()"
+    [editableIds]="ecran.editableIds()"
+    [totalSurSelection]="ecran.activeTab() === 'PENDING' && (ecran.droits().canValidate || ecran.droits().canApprove)"
+    [page]="ecran.currentPage()"
+    [totalPages]="ecran.totalPages()"
+    (toggleSelect)="ecran.toggleSelect($event)"
+    (toggleSelectAll)="ecran.toggleSelectAll()"
+    (detail)="openDetail($event)"
+    (edit)="toEdit.set($event)"
+    (remove)="toDelete.set($event)"
+    (pageChange)="ecran.charger($event)">
+    <!-- Recherche en tête du tableau, comme sur l'écran des lignes budgétaires -->
+    <div toolbar class="table-toolbar">
+      <input type="search" class="form-input search-input" maxlength="100"
+             aria-label="Rechercher une liquidation"
+             placeholder="Rechercher (référence, objet, prestataire, nature)…"
+             [ngModel]="ecran.filterRecherche()" (ngModelChange)="ecran.changerRecherche($event)">
+    </div>
+  </app-liquidations-table>
+
+
+  <!-- ══ Modal : confirmation soumission CDFM ══ -->
+  @if (showSubmitConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelSubmit()" role="alertdialog" [fermableParFond]="true">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-info-light"><span class="material-icons-round mi">send</span></div>
+          <div>
+            <h3 class="modal-title">Soumettre à l'OD</h3>
+            <p class="modal-sub">{{ ecran.selectedCount() }} liquidation(s) — {{ formatAmount(ecran.totalMontantSelected()) }} FCFA</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="confirm-warning"><span class="material-icons-round mi">warning</span> Une fois soumises, ces liquidations ne pourront plus être modifiées ni supprimées.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelSubmit()">Annuler</button>
+          <button class="btn btn-primary" (click)="confirmSubmit()">Confirmer la soumission</button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══ Modal : confirmation validation OD/OP ══ -->
+  @if (showValidateConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelValidate()" role="alertdialog" [fermableParFond]="true">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-success-light"><span class="material-icons-round mi">check_circle</span></div>
+          <div>
+            @if (ecran.droits().canApprove && !ecran.droits().canValidate) {
+              <h3 class="modal-title">Approuver les liquidations</h3>
+              <p class="modal-sub">{{ ecran.selectedCount() }} liquidation(s) — imputées définitivement sur les lignes budgétaires.</p>
+            } @else if (ecran.droits().canValidate && ecran.droits().canApprove) {
+              <h3 class="modal-title">{{ ecran.nextValidCode() === 'C4A' ? 'Approuver' : 'Valider' }} les liquidations</h3>
+              <p class="modal-sub">{{ ecran.selectedCount() }} liquidation(s) — vous agissez en tant qu'ordonnateur principal.</p>
+            } @else {
+              <h3 class="modal-title">Valider les liquidations</h3>
+              <p class="modal-sub">{{ ecran.selectedCount() }} liquidation(s) transmises pour approbation.</p>
+            }
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="confirm-summary">
+            Total : <strong>{{ formatAmount(ecran.totalMontantSelected()) }} FCFA</strong>
+          </div>
+          @if (ecran.droits().canApprove) {
+            <p class="confirm-warning confirm-warning-espace"><span class="material-icons-round mi">warning</span> L'approbation est définitive et entraîne l'imputation sur la ligne budgétaire.</p>
+          }
+          @if (ecran.droits().canValidate && ecran.droits().canApprove) {
+            <p class="confirm-warning confirm-warning-info"><span class="material-icons-round mi">info</span> Vous agissez en tant qu'ordonnateur principal.</p>
+          }
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelValidate()">Annuler</button>
+          <button class="btn btn-primary" (click)="confirmValidate()">
+            {{ (ecran.droits().canApprove && !ecran.droits().canValidate) || ecran.nextValidCode() === 'C4A' ? 'Confirmer l\'approbation' : 'Confirmer la validation' }}
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══ Modal : rejet ══ -->
+  @if (showRejectModal()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelReject()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon-danger"><span class="material-icons-round mi">close</span></div>
+          <div>
+            <h3 class="modal-title">Motif du rejet</h3>
+            <p class="modal-sub">Le motif est obligatoire et sera consigné dans le dossier.</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          @let liq = ecran.selectedList()[0];
+          @if (liq) {
+            <div class="reject-target">
+              <span class="font-mono font-bold">{{ liq.ligneCode }}</span>
+              <span class="text-muted">{{ liq.prestaireNom || liq.beneficiaire }}</span>
+              <span class="font-mono font-bold text-danger">{{ formatAmount(liq.montant) }} FCFA</span>
+            </div>
+          }
+          <div class="form-group form-group-espace">
+            <label for="liquidation-motif-rejet" class="form-label">Motif du rejet <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="liquidation-motif-rejet" aria-required="true" class="form-input" rows="4" [(ngModel)]="motifRejet" maxlength="500"
+                      placeholder="Expliquez précisément la raison du rejet…"></textarea>
+            @if (motifError()) {
+              <div class="field-error" role="alert">{{ motifError() }}</div>
+            }
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelReject()">Annuler</button>
+          <button class="btn btn-danger" [disabled]="!motifRejet.trim()" (click)="confirmReject()">
+            Confirmer le rejet
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══ Modal : suppression ══ -->
+  @if (toDelete()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelDelete()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.deleting()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon-danger"><span class="material-icons-round mi">delete</span></div>
+          <div>
+            <h3 class="modal-title">Supprimer cette liquidation ?</h3>
+            <p class="modal-sub">{{ toDelete()!.ligneCode }} — {{ formatAmount(toDelete()!.montant) }} FCFA</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="confirm-warning"><span class="material-icons-round mi">warning</span> Cette action est irréversible.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelDelete()" [disabled]="ecran.deleting()">Annuler</button>
+          <button class="btn btn-danger" (click)="confirmDelete()" [disabled]="ecran.deleting()">
+            @if (ecran.deleting()) { Suppression… } @else { Supprimer }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══ Modal : édition ══ -->
+  @if (toEdit() && ecran.anneeSelectionnee(); as annee) {
+    <app-liquidation-edit-modal [liquidation]="toEdit()!" [annee]="annee"
+                                (saved)="onEditSaved()" (closed)="toEdit.set(null)" />
+  }
+
+  <!-- ══ Modal : détail ══ -->
+  @if (detailLigne()) {
+    <app-liquidation-detail-modal [liquidation]="detailLigne()!" (closed)="closeDetail()" />
+  }
+
+}<!-- fin vue liste -->
+
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- VUE FORMULAIRE (saisie d'une nouvelle liquidation)                    -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+@let anneeSelectionnee = ecran.anneeSelectionnee();
+@if (vue() === 'form' && anneeSelectionnee) {
+  <app-liquidation-saisie
+    [exercicePublicId]="ecran.selectedExerciceId()"
+    [annee]="anneeSelectionnee"
+    (saved)="onSaisieSaved()"
+    (closed)="backToList()" />
+}

@@ -1,0 +1,162 @@
+<!-- Demandes d'autorisation de dépassement du solde (TGE) -->
+@if (vue() === 'demandes' && depassements().length > 0) {
+  <div class="depassement-panel card">
+    <div class="depassement-header">
+      <span class="material-icons-round" aria-hidden="true">warning_amber</span>
+      <div>
+        <h2 class="depassement-title">{{ depassements().length > 1 ? 'Dépassements en attente de votre approbation' : 'Dépassement en attente de votre approbation' }} ({{ depassements().length }})</h2>
+        <div class="depassement-sub">
+          Liquidations approuvées dont le montant dépasse le solde du compte
+          ({{ formatAmount(solde()) }} FCFA). Autoriser débite le compte, qui devient débiteur ;
+          refuser rejette la liquidation sans rien imputer.
+          @if (depassements().length > 1) {
+            Le solde après est calculé pour chaque demande prise seule.
+          }
+        </div>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Direction</th>
+            <th>Ligne</th>
+            <th>Prestataire / nature</th>
+            <th class="text-right">Montant (FCFA)</th>
+            <th class="text-right">Solde après (FCFA)</th>
+            <th class="text-right col-decision">Décision</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of depassements(); track l.publicId) {
+            <tr>
+              <td class="font-mono">{{ l.reference }}</td>
+              <td>{{ l.directionCode }}</td>
+              <td>{{ l.ligneCode }} — {{ l.ligneLibelle }}</td>
+              <td>{{ l.prestaireNom || l.beneficiaire }}</td>
+              <td class="text-right font-mono font-bold">{{ formatAmount(l.montant) }}</td>
+              <td class="text-right font-mono val-debit">{{ formatAmount(soldeApresDepassement(l)) }}</td>
+              <td class="text-right cellule-decision">
+                <button class="btn btn-ghost btn-sm" (click)="detail.set(l)" [attr.aria-label]="'Voir la liquidation ' + l.reference">
+                  <span class="material-icons-round mi" aria-hidden="true">visibility</span> Voir
+                </button>
+                <button class="btn btn-danger btn-sm" (click)="openDepassementDecision(l, 'REFUSER')">Refuser</button>
+                <button class="btn btn-primary btn-sm" (click)="openDepassementDecision(l, 'AUTORISER')">Autoriser</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+}
+
+<!-- Dépassements refusés par le TGE (C4R) : trace de ses décisions -->
+@if (vue() === 'refus' && depassementsRefuses().length > 0) {
+  <details class="depassement-panel depassement-refuse card">
+    <summary class="depassement-header">
+      <span class="material-icons-round" aria-hidden="true">block</span>
+      <div>
+        <span class="depassement-title">Dépassements refusés ({{ depassementsRefuses().length }})</span>
+        <div class="depassement-sub">
+          Liquidations rejetées faute de solde suffisant ; rien n'a été imputé. Cliquez pour afficher le détail.
+        </div>
+      </div>
+    </summary>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Référence</th>
+            <th>Direction</th>
+            <th>Ligne</th>
+            <th>Prestataire / nature</th>
+            <th class="text-right">Montant (FCFA)</th>
+            <th class="col-detail"><span class="sr-only">Détail</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of depassementsRefuses(); track l.publicId) {
+            <tr>
+              <td class="font-mono">{{ l.reference }}</td>
+              <td>{{ l.directionCode }}</td>
+              <td>{{ l.ligneCode }} — {{ l.ligneLibelle }}</td>
+              <td>{{ l.prestaireNom || l.beneficiaire }}</td>
+              <td class="text-right font-mono font-bold">{{ formatAmount(l.montant) }}</td>
+              <td class="text-center">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="detail.set(l)" [attr.aria-label]="'Voir la liquidation ' + l.reference + ' et le motif du refus'">
+                <span class="material-icons-round mi" aria-hidden="true">visibility</span> Voir
+              </button>
+            </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+}
+
+<!-- Modal de décision sur une demande de dépassement -->
+@if (depassementCible(); as l) {
+  <dialog appModale class="modal-dialog" (fermer)="cancelDepassementDecision()">
+    <div class="card">
+      <div class="modal-header">
+        @if (depassementDecision() === 'AUTORISER') {
+          <div class="modal-icon bg-success-light"><span class="material-icons-round mi">check</span></div>
+          <div>
+            <h3 class="modal-title">Autoriser le dépassement</h3>
+            <p class="modal-sub">La liquidation sera adoptée et le compte débité.</p>
+          </div>
+        } @else {
+          <div class="modal-icon bg-danger-light"><span class="material-icons-round mi">close</span></div>
+          <div>
+            <h3 class="modal-title">Refuser le dépassement</h3>
+            <p class="modal-sub">La liquidation est rejetée définitivement, avec votre motif. Rien n'est imputé : elle devra être refaite une fois le compte approvisionné.</p>
+          </div>
+        }
+      </div>
+      <div class="modal-body">
+        <div class="depassement-recap">
+          <div class="depassement-recap-ligne">
+            <span class="text-sm text-main">{{ l.reference }} — {{ l.prestaireNom || l.beneficiaire }}</span>
+            <span class="font-mono font-bold">{{ formatAmount(l.montant) }} FCFA</span>
+          </div>
+          <div class="depassement-recap-ligne depassement-recap-total">
+            <span class="text-xs text-muted">Solde actuel → solde après débit</span>
+            <span class="font-mono text-sm">
+              {{ formatAmount(solde()) }} → <strong class="val-debit">{{ formatAmount(soldeApresDepassement(l)) }}</strong>
+            </span>
+          </div>
+        </div>
+        @if (depassementDecision() === 'REFUSER') {
+          <div class="form-group form-group-espace">
+            <label for="depassements-panel-motif-refus-depassement" class="form-label">Motif du refus <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="depassements-panel-motif-refus-depassement" aria-required="true" class="form-input" rows="4" [(ngModel)]="motifRefusDepassement" maxlength="500"
+                      placeholder="Ex. : approvisionnement du compte attendu…"></textarea>
+            @if (depassementMotifError()) {
+              <div class="field-error motif-erreur" role="alert">{{ depassementMotifError() }}</div>
+            }
+          </div>
+        }
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" [disabled]="depassementEnCours()" (click)="cancelDepassementDecision()">Annuler</button>
+        @if (depassementDecision() === 'AUTORISER') {
+          <button class="btn btn-primary" [disabled]="depassementEnCours()" (click)="confirmDepassementDecision()">
+            @if (depassementEnCours()) { Autorisation en cours… } @else { Confirmer l'autorisation }
+          </button>
+        } @else {
+          <button class="btn btn-danger" [disabled]="!motifRefusDepassement.trim() || depassementEnCours()" (click)="confirmDepassementDecision()">
+            @if (depassementEnCours()) { Refus en cours… } @else { Confirmer le refus }
+          </button>
+        }
+      </div>
+    </div>
+  </dialog>
+}
+
+<!-- Fiche de la liquidation (objet, pièces justificatives) avant de décider -->
+@if (detail(); as d) {
+  <app-liquidation-detail-modal [liquidation]="d" (closed)="detail.set(null)" />
+}

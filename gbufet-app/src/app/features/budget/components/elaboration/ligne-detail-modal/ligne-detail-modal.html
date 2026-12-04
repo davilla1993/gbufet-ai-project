@@ -1,0 +1,86 @@
+<dialog appModale class="modal-dialog modal-wide" (fermer)="closed.emit()" role="alertdialog" [fermableParFond]="true">
+  <div class="card">
+
+    <div class="detail-modal-header">
+      <div class="detail-modal-meta">
+        <span class="detail-code font-mono font-bold">{{ ligne().nomenclature.code }}</span>
+        <span class="detail-libelle">{{ ligne().nomenclature.libelle }}</span>
+      </div>
+      <div class="detail-header-actions">
+        <span class="badge" [ngClass]="statutBadgeClass(ligne().statut.code)">
+          {{ ligne().statut.libelle | statutLibelle: ligne().statut.code }}
+        </span>
+        <button class="btn-close-modal" (click)="closed.emit()"><span class="material-icons-round mi">close</span></button>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="detail-info-row">
+        <div class="detail-info-item">
+          <span class="detail-info-label">Direction</span>
+          <span class="detail-info-value">{{ ligne().direction.code }} — {{ ligne().direction.name }}</span>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Montant prévisionnel</span>
+          <span class="detail-info-value font-mono text-primary font-bold text-lg">
+            {{ formatAmount(ligne().montantPrevisionnel) }} FCFA
+          </span>
+        </div>
+        <div class="detail-info-item">
+          <span class="detail-info-label">Quantité × Prix unitaire</span>
+          <span class="detail-info-value font-mono">
+            {{ ligne().quantite }} × {{ formatAmount(ligne().prixUnitaire) }} F
+          </span>
+        </div>
+      </div>
+
+      <div class="detail-justif-block">
+        <div class="detail-info-label label-espace">Objet / justification</div>
+        <div class="detail-justif-text font-medium">{{ ligne().justification || '—' }}</div>
+      </div>
+
+      @if (ligne().ligneOriginePublicId) {
+        <p class="mention-correction"><span class="material-icons-round mi" aria-hidden="true">edit_note</span> Correction d'une ligne rejetée (voir l'historique).</p>
+      }
+
+      @if (ligne().motifRejet) {
+        <div class="detail-justif-block detail-justif-rejet">
+          <div class="detail-info-label label-rejet"><span class="material-icons-round mi">block</span> Motif du rejet</div>
+          <div class="detail-justif-text text-danger">{{ ligne().motifRejet }}</div>
+        </div>
+      }
+
+      <fieldset class="form-fieldset fieldset-execution">
+        <legend>Informations d'Exécution</legend>
+        <div class="detail-info-row row-espace">
+          <div class="detail-info-item item-pleine-largeur">
+            <span class="detail-info-label">Nom de l'activité référente</span>
+            <span class="detail-info-value">{{ ligne().nomActivite || 'Non spécifié' }}</span>
+          </div>
+        </div>
+        <div class="detail-info-row row-espace">
+          <div class="detail-info-item">
+            <span class="detail-info-label">Type de couverture</span>
+            <span class="detail-info-value">
+              @if (ligne().isHorsBudget) { <span class="badge badge-warning">Hors Budget</span> } @else { <span class="badge badge-info">Budget standard</span> }
+            </span>
+          </div>
+          <div class="detail-info-item">
+            <span class="detail-info-label">Déjà consommé (exécuté)</span>
+            <span class="detail-info-value font-mono font-bold text-danger">{{ formatAmount(ligne().montantExecute) }} FCFA</span>
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    <div class="modal-footer">
+      @if (historiqueVisible()) {
+        <button class="btn btn-outline" (click)="historique.emit()">
+          <span class="material-icons-round mi" aria-hidden="true">history</span> Historique
+        </button>
+      }
+      <button class="btn btn-outline" (click)="closed.emit()">Fermer</button>
+    </div>
+
+  </div>
+</dialog>

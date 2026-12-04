@@ -1,0 +1,158 @@
+<!-- Formulaire -->
+<dialog appModale class="modal-dialog modal-wide" (fermer)="closed.emit()" [occupee]="saving()">
+  <div class="card">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">@if (correction()) { Corriger la ligne rejetée } @else { Modifier la ligne budgétaire }</h3>
+        <p class="modal-sub font-mono font-bold text-primary">{{ ligne().nomenclature.code }} — {{ ligne().nomenclature.libelle }}</p>
+      </div>
+      <button class="btn-close-modal" (click)="closed.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="modal-body">
+      <form [formGroup]="form">
+        @if (correction()) {
+          <div class="motif-rejet-rappel" role="note">
+            <span class="material-icons-round mi" aria-hidden="true">block</span>
+            <div>
+              <strong>Motif du rejet :</strong> {{ ligne().motifRejet || '—' }}<br>
+              <span class="text-xs">La correction crée une nouvelle ligne, à soumettre de nouveau ; la ligne rejetée reste visible.</span>
+            </div>
+          </div>
+        }
+        <div class="fixed-info">
+          <div class="fixed-info-item">
+            <span class="fi-label">Direction</span>
+            <span class="fi-val">{{ ligne().direction.code }} — {{ ligne().direction.name }}</span>
+          </div>
+        </div>
+
+        <div class="edit-section">
+          <div class="edit-section-title">Imputation budgétaire <span class="req" aria-hidden="true">*</span></div>
+          <app-imputation-select formControlName="nomenclaturePublicId" (selectedItem)="nouvelleNom.set($event)"
+                                 [invalid]="!!form.get('nomenclaturePublicId')?.touched && form.get('nomenclaturePublicId')!.hasError('required')" />
+          @if (form.get('nomenclaturePublicId')?.touched && form.get('nomenclaturePublicId')?.hasError('required')) {
+            <span class="field-error" role="alert">L'imputation budgétaire est requise</span>
+          }
+        </div>
+
+        @if (correction()) {
+          <div class="edit-section edit-section-trimestres">
+            <div class="edit-section-title">Trimestre(s) <span class="req" aria-hidden="true">*</span></div>
+            <div class="tri-choix" role="group" aria-label="Trimestres de la ligne corrigée">
+              @for (t of trimestres(); track t.publicId) {
+                <label class="tri-choix-item" [class.tri-choix-cloture]="t.statut === 'CLOTURE'">
+                  <input type="checkbox" [checked]="trimestresChoisis().has(t.publicId)"
+                         [disabled]="t.statut === 'CLOTURE'" (change)="basculerTrimestre(t.publicId)">
+                  {{ t.libelle }}@if (t.statut === 'CLOTURE') { <span class="text-xs text-muted"> (clôturé)</span> }
+                </label>
+              }
+            </div>
+            @if (trimestresInvalides) {
+              <span class="field-error" role="alert">Choisissez au moins un trimestre</span>
+            }
+          </div>
+        } @else {
+        <div class="edit-section edit-section-trimestres">
+          <div class="fixed-info-item fixed-info-inline">
+            <span class="fi-label font-bold text-muted">Trimestre(s) concerné(s) :</span>
+            <span class="fi-val fi-val-trimestres">
+              @for (t of ligne().trimestres; track t.publicId) {
+                <span class="tri-badge tri-badge-edit">{{ t.libelle }}</span>
+              }
+            </span>
+          </div>
+        </div>
+        }
+
+        <div class="edit-section">
+          <div class="edit-section-title">Évaluation financière</div>
+          <div class="edit-grid">
+            <div class="form-group">
+              <label for="ligne-edit-quantite" class="form-label">Quantité</label>
+              <input id="ligne-edit-quantite" type="number" class="form-input" formControlName="quantite" min="1">
+              @if (form.get('quantite')?.touched && form.get('quantite')?.hasError('min')) {
+                <span class="field-error" role="alert">Minimum 0</span>
+              }
+            </div>
+            <div class="form-group">
+              <label for="ligne-edit-prix-unitaire" class="form-label">Prix unitaire (FCFA)</label>
+              <input id="ligne-edit-prix-unitaire" type="text" appMontant class="form-input font-mono" formControlName="prixUnitaire">
+              @if (form.get('prixUnitaire')?.touched && form.get('prixUnitaire')?.hasError('min')) {
+                <span class="field-error" role="alert">Minimum 0</span>
+              }
+            </div>
+            <div class="form-group total-preview">
+              <label class="form-label">Montant total calculé</label>
+              <div class="total-val font-bold text-primary">{{ formatAmount(total) }} FCFA</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="edit-section">
+          <div class="edit-section-title">Paramètres avancés</div>
+          <div class="checkbox-group">
+            <input type="checkbox" formControlName="isHorsBudget" id="editHorsBudget">
+            <label class="form-label label-sans-marge" for="editHorsBudget">Ligne hors budget (couverture spécifique)</label>
+          </div>
+        </div>
+
+        <div class="edit-section">
+          <div class="edit-section-title">Objet / justification <span class="req" aria-hidden="true">*</span></div>
+          <textarea class="form-input" rows="3" formControlName="justification"
+                    placeholder="Décrivez l'objet et la justification de la dépense (min 10 car.)…"></textarea>
+          @if (form.get('justification')?.touched) {
+            @if (form.get('justification')?.hasError('required')) {
+              <span class="field-error" role="alert">La justification est obligatoire</span>
+            } @else if (form.get('justification')?.hasError('minlength')) {
+              <span class="field-error" role="alert">Minimum 10 caractères</span>
+            }
+          }
+        </div>
+        @if (error()) {
+          <div class="save-error"><span class="material-icons-round mi">warning</span> {{ error() }}</div>
+        }
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closed.emit()">Annuler</button>
+      <button class="btn btn-primary" [disabled]="form.invalid || trimestresInvalides || saving()" (click)="requestSave()">
+        @if (saving()) { Enregistrement… } @else if (correction()) { Enregistrer la correction } @else { Enregistrer les modifications }
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<!-- Confirmation du nouveau montant -->
+@if (showConfirm()) {
+  <dialog appModale class="modal-dialog modal-sm confirm-edit-dialog" (fermer)="showConfirm.set(false)" role="alertdialog" [fermableParFond]="true">
+    <div class="card">
+      <div class="modal-header">
+        <div class="modal-icon bg-info-light"><span class="material-icons-round mi">edit</span></div>
+        <div>
+          <h3 class="modal-title">@if (correction()) { Confirmer la correction } @else { Confirmer la modification }</h3>
+          <p class="modal-sub">Voulez-vous enregistrer ces changements ?</p>
+        </div>
+      </div>
+      <div class="modal-body confirm-edit-body">
+        <div class="confirm-edit-line bg-gray-50">
+          @if (imputationModifiee) {
+            <span class="text-xs text-muted">Imputation : <s class="font-mono">{{ ligne().nomenclature.code }}</s> →</span><br>
+          }
+          <strong class="font-mono text-primary">{{ imputation.code }}</strong><br>
+          <span class="text-xs text-muted">{{ imputation.libelle }}</span><br>
+          <div class="text-sm">
+            Nouveau montant : <strong class="font-mono text-primary">{{ formatAmount(total) }} FCFA</strong><br>
+            <span class="text-xs">({{ form.get('quantite')?.value }} × {{ formatAmount(form.get('prixUnitaire')?.value || 0) }})</span>
+          </div>
+          @if (correction()) {
+            <div class="text-sm">Trimestre(s) : <strong>{{ libellesTrimestres }}</strong></div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" (click)="showConfirm.set(false)">Annuler</button>
+        <button class="btn btn-primary" (click)="confirm()">@if (correction()) { Enregistrer la correction } @else { Enregistrer le nouveau montant }</button>
+      </div>
+    </div>
+  </dialog>
+}

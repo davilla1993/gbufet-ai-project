@@ -1,0 +1,119 @@
+/* Reuse global variables from styles.scss */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 24px;
+}
+
+.page-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.page-sub {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  font-weight: 400;
+}
+
+
+.uppercase { text-transform: uppercase; }
+
+.text-main { color: var(--text-main); }
+
+.pagination-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  background: #FAFAF9;
+}
+
+/* Modal System */
+
+.modal-dialog { max-width: 550px; }
+
+.modal-content {
+  margin-bottom: 0;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Forms */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr; /* Single column for simpler direction form */
+  gap: 20px;
+}
+
+.form-input.ng-invalid.ng-touched {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-bg);
+}
+
+/* ── Modal confirmation ───────────────────────────────────────────────────── */
+.modal-dialog-sm { max-width: 420px; }
+
+.confirm-text {
+  font-size: 14px;
+  color: var(--text-main);
+  margin-bottom: 8px;
+  line-height: 1.6;
+}
+
+.confirm-warning {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.btn-delete {
+  background-color: var(--danger);
+  color: white;
+  border: none;
+  padding: 8px 18px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { background-color: var(--danger-hover); }
+}
+
+/* ── Colonne actions ──────────────────────────────────────────────────────── */
+.col-actions {
+  width: 100px;
+  text-align: right;
+}
+
+.actions-cell {
+  text-align: right;
+  white-space: nowrap;
+
+  .btn-sm {
+    padding: 4px 6px;
+    font-size: 14px;
+    line-height: 1;
+  }
+
+  .btn-danger:hover {
+    color: var(--danger);
+    background-color: var(--danger-bg);
+  }
+}
+
+/* ── Toast ────────────────────────────────────────────────────────────────── */
+
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.btn-plus { font-size: 16px; margin-right: 4px; line-height: 1; }
+.col-code { width: 15%; }
+.cell-message { padding: 24px; text-align: center; color: var(--text-muted); }

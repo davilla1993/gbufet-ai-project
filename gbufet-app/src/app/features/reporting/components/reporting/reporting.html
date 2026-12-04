@@ -1,0 +1,204 @@
+<h1 class="page-title titre-ecran-etats">États budgétaires</h1>
+
+<!-- ══ BARRE DE FILTRES (FIXE EN HAUT) ══════════════════════════════════════ -->
+<div class="filters-sticky">
+  <div class="filters-container" [formGroup]="filterForm">
+
+    <div class="filter-group">
+      <label for="reporting-exercice-id">Exercice</label>
+      <select id="reporting-exercice-id" formControlName="exerciceId" (change)="refreshData()">
+        @for (ex of exercices(); track ex.publicId) {
+          <option [value]="ex.publicId">{{ ex.annee }} – {{ ex.libelle }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="reporting-direction-id">Direction</label>
+      <select id="reporting-direction-id" formControlName="directionId" (change)="refreshData()">
+        <option value="">Toutes les directions</option>
+        @for (d of directions(); track d.publicId) {
+          <option [value]="d.publicId">{{ d.code }} – {{ d.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="reporting-trimestre">Trimestre</label>
+      <select id="reporting-trimestre" formControlName="trimestre" (change)="refreshData()">
+        <option value="">Tous les trimestres</option>
+        <option [value]="1">T1</option>
+        <option [value]="2">T2</option>
+        <option [value]="3">T3</option>
+        <option [value]="4">T4</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="reporting-article-id">Article (Niv. 1)</label>
+      <select id="reporting-article-id" formControlName="articleId" (change)="onArticleChange()">
+        <option value="">Tous les articles</option>
+        @for (a of articles(); track a.publicId) {
+          <option [value]="a.publicId">{{ a.code }} – {{ a.libelle }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="reporting-paragraphe-id">Paragraphe (Niv. 2)</label>
+      <select id="reporting-paragraphe-id" formControlName="paragrapheId" (change)="onParagrapheChange()">
+        <option value="">Tous les paragraphes</option>
+        @for (p of paragraphes(); track p.publicId) {
+          <option [value]="p.publicId">{{ p.code }} – {{ p.libelle }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="reporting-ligne-code">Ligne (Niv. 3)</label>
+      <select id="reporting-ligne-code" formControlName="ligneCode">
+        <option value="">Toutes les lignes</option>
+        @for (l of ligneNoms(); track l.publicId) {
+          <option [value]="l.code">{{ l.code }} – {{ l.libelle }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button class="btn btn-primary" (click)="refreshData()" [disabled]="loading()">
+        @if (loading()) { <span class="loader"></span> }
+        Actualiser
+      </button>
+      <button class="btn btn-outline" (click)="print()">Imprimer PDF</button>
+      <button class="btn btn-ghost" (click)="exportExcel()">Excel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ZONE DE PRÉVISUALISATION (DOCUMENT A4) ════════════════════════════════ -->
+<div class="report-viewport">
+
+  <div class="report-page shadow-premium">
+
+    <!-- En-tête Administratif -->
+    <div class="doc-header">
+      <div class="header-left">
+        <div class="ministry">MINISTÈRE DES FINANCES</div>
+        <div class="ministry">ET DU BUDGET</div>
+        <div class="hr-thin"></div>
+        <div class="service">SECRÉTARIAT GÉNÉRAL</div>
+        <div class="hr-thin"></div>
+        <div class="service">DIRECTION GÉNÉRALE DU TRÉSOR</div>
+        <div class="service">ET DE LA COMPTABILITÉ PUBLIQUE</div>
+      </div>
+
+      <div class="header-center">
+        <img src="logo.png" alt="Armoiries du Togo" class="coat-of-arms">
+        <div class="header-star">✦ ✦ ✦</div>
+      </div>
+
+      <div class="header-right">
+        <div class="country">RÉPUBLIQUE TOGOLAISE</div>
+        <div class="hr-thin"></div>
+        <div class="motto">Travail — Liberté — Patrie</div>
+        <div class="hr-thin"></div>
+        <div class="date-now">Lomé, le {{ today }}</div>
+      </div>
+    </div>
+
+    <div class="doc-divider"></div>
+
+    <div class="doc-title-box">
+      <h1 class="doc-title">{{ getReportTitle() }}</h1>
+      <div class="doc-subtitle">
+        EXERCICE BUDGÉTAIRE {{ filterForm.get('exerciceId')?.value ? exercices().find(e => e.publicId === filterForm.get('exerciceId')?.value)?.annee : '' }}
+        — TOUTES LIGNES CONFONDUES
+      </div>
+      <div class="doc-ref">
+        Direction : <strong>{{ filterForm.value.directionId ? directions().find(d => d.publicId === filterForm.value.directionId)?.code + ' – ' + directions().find(d => d.publicId === filterForm.value.directionId)?.name : 'Toutes les directions' }}</strong>
+        @if (filterForm.value.trimestre) {
+          &nbsp;|&nbsp; Trimestre : <strong>T{{ filterForm.value.trimestre }}</strong>
+        }
+      </div>
+    </div>
+
+    <div class="doc-content">
+
+      <!-- Tableau hiérarchique principal -->
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th class="col-code">Code</th>
+            <th class="col-libelle">Désignation</th>
+            <th class="col-tri text-center">Trim.</th>
+            <th class="col-qty text-right">Qté</th>
+            <th class="col-pu text-right">P.U. (FCFA)</th>
+            <th class="col-amount text-right" title="Prévisionnel à l'adoption (Qté × P.U.)">Initial (FCFA)</th>
+            <th class="col-amount text-right" title="Virements, réaffectations et reports de reliquat">Aménag. (FCFA)</th>
+            <th class="col-amount text-right">Prévisionnel actuel (FCFA)</th>
+            <th class="col-amount text-right">Liquidé (FCFA)</th>
+            <th class="col-amount text-right">Disponible (FCFA)</th>
+            <th class="col-taux text-center">Taux</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (hierarchyRows().length === 0) {
+            <tr>
+              <td colspan="11" class="empty-msg">Aucune donnée trouvée pour ces critères de filtrage.</td>
+            </tr>
+          }
+          @for (row of hierarchyRows(); track $index) {
+            <tr [class]="'row-' + row.type">
+              <td class="col-code font-mono">{{ row.code }}</td>
+              <td class="col-libelle">{{ row.libelle }}</td>
+              <td class="col-tri text-center">{{ row.trimestre }}</td>
+              <td class="col-qty text-right">{{ row.qte !== null ? row.qte : '' }}</td>
+              <td class="col-pu text-right font-mono">{{ row.pu !== null ? fmt(row.pu) : '' }}</td>
+              <td class="col-amount text-right font-mono">{{ fmt(row.initial) }}</td>
+              <td class="col-amount text-right font-mono" [class.neg]="row.amenagements < 0">{{ fmtDelta(row.amenagements) }}</td>
+              <td class="col-amount text-right font-mono">{{ fmt(row.previsionnel) }}</td>
+              <td class="col-amount text-right font-mono">{{ fmt(row.execute) }}</td>
+              <td class="col-amount text-right font-mono" [class.neg]="row.disponible < 0">{{ fmt(row.disponible) }}</td>
+              <td class="col-taux text-center" [style.color]="row.type !== 'article' ? tauxColor(row.taux) : undefined">{{ row.taux }}%</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr class="total-row">
+            <td colspan="5" class="total-label">TOTAL GÉNÉRAL</td>
+            <td class="text-right font-mono">{{ fmt(totals().initial) }}</td>
+            <td class="text-right font-mono">{{ fmtDelta(totals().amenagements) }}</td>
+            <td class="text-right font-mono">{{ fmt(totals().previsionnel) }}</td>
+            <td class="text-right font-mono">{{ fmt(totals().execute) }}</td>
+            <td class="text-right font-mono">{{ fmt(totals().dispo) }}</td>
+            <td class="text-center">{{ totals().taux }}%</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <!-- Zone de Signatures -->
+      <div class="signature-zone">
+        <div class="sig-box">
+          <div class="sig-title">L'Ordonnateur Délégué</div>
+          <div class="sig-space"></div>
+        </div>
+        <div class="sig-box">
+          <div class="sig-title">Le Chef de Division Finances</div>
+          <div class="sig-space"></div>
+        </div>
+        <div class="sig-box">
+          <div class="sig-title">Le Contrôleur Budgétaire</div>
+          <div class="sig-space"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pied de page (écran seulement — l'impression utilise @page CSS) -->
+    <div class="doc-footer">
+      <div>Généré par SYGEFE - Usage interne DGTCP</div>
+      <div class="page-num"></div>
+    </div>
+
+  </div>
+
+</div>

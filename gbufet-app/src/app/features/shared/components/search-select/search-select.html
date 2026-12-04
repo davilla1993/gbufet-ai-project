@@ -1,0 +1,64 @@
+<div #trigger class="ss-trigger" role="combobox"
+     [attr.tabindex]="disabled() ? -1 : 0"
+     [attr.aria-expanded]="open()" [attr.aria-controls]="listId" aria-haspopup="listbox"
+     [attr.aria-label]="ariaLabel()" [attr.aria-disabled]="disabled()" [attr.aria-invalid]="invalid()"
+     [class.ss-open]="open()" [class.ss-invalid]="invalid()" [class.ss-disabled]="disabled()"
+     (click)="toggle()" (keydown)="onTriggerKey($event)">
+  @if (courant(); as c) {
+    <span class="ss-value">
+      @if (selectedTpl(); as tpl) {
+        <ng-container *ngTemplateOutlet="tpl; context: { $implicit: c }" />
+      } @else {
+        {{ labelFn()(c) }}
+      }
+    </span>
+    @if (!disabled()) {
+      <button type="button" class="ss-clear" aria-label="Effacer la sélection" (click)="effacer($event)">
+        <span class="material-icons-round mi">close</span>
+      </button>
+    }
+  } @else {
+    <span class="ss-placeholder">{{ placeholder() }}</span>
+  }
+  <span class="material-icons-round mi ss-caret" aria-hidden="true">expand_more</span>
+</div>
+
+@if (open()) {
+  <div class="ss-dropdown">
+    <div class="ss-search">
+      <span class="material-icons-round mi" aria-hidden="true">search</span>
+      <input #searchInput type="text" [placeholder]="searchPlaceholder()" autocomplete="off"
+             role="searchbox" [attr.aria-controls]="listId"
+             [attr.aria-activedescendant]="filtered().length ? optionId(active()) : null"
+             [value]="query()" (input)="onSearch($any($event.target).value)" (keydown)="onSearchKey($event)">
+    </div>
+    <div class="ss-options" role="listbox" [id]="listId">
+      @for (g of groupes(); track g.cle) {
+        @if (groupFn()) {
+          <div class="ss-group" role="presentation">
+            @if (groupTpl(); as tpl) {
+              <ng-container *ngTemplateOutlet="tpl; context: { $implicit: g.premier, count: g.options.length }" />
+            } @else {
+              {{ g.cle }}
+            }
+          </div>
+        }
+        @for (o of g.options; track o.index) {
+          <div class="ss-option" role="option" [id]="optionId(o.index)"
+               [attr.aria-selected]="valueFn()(o.item) === value()"
+               [class.ss-active]="o.index === active()"
+               [class.ss-selected]="valueFn()(o.item) === value()"
+               (mouseenter)="active.set(o.index)" (mousedown)="$event.preventDefault(); choisir(o.item)">
+            @if (optionTpl(); as tpl) {
+              <ng-container *ngTemplateOutlet="tpl; context: { $implicit: o.item }" />
+            } @else {
+              {{ labelFn()(o.item) }}
+            }
+          </div>
+        }
+      } @empty {
+        <div class="ss-empty">{{ query() ? emptyText() + ' pour « ' + query() + ' »' : emptyText() }}</div>
+      }
+    </div>
+  </div>
+}

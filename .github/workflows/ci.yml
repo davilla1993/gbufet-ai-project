@@ -1,0 +1,98 @@
+# Intégration continue : à chaque push et pull request sur master.
+# Vérifie que tout se construit, que les tests backend passent et qu'aucune dépendance
+# de l'écran n'a de faille connue de gravité haute ou critique.
+# (Aucun déploiement automatique : la livraison reste faite par deploy/build-images.sh.)
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (build + tests)
+    runs-on: ubuntu-latest
+    # Les tests démarrent l'application complète (profil dev) : base PostgreSQL de service,
+    # jetable et propre à la CI ; Hibernate crée les tables.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: sygefe_db
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: toor
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sygefe_db"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build et tests
+        working-directory: gbufet-backend
+        env:
+          DATABASE_USERNAME: postgres
+          DATABASE_PASSWORD: toor
+          JWT_SECRET: secret-de-test-reserve-a-la-ci-sans-aucune-valeur-hors-de-ce-workflow
+        run: ./mvnw -B -ntp verify
+
+  admin-server:
+    name: Spring Boot Admin (build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build
+        run: mvn -B -ntp -f gbufet-admin-server/pom.xml package -DskipTests
+
+  frontend:
+    name: Frontend (build + audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gbufet-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: gbufet-app/package-lock.json
+      - run: npm ci --no-fund
+      - name: Build de production
+        run: npx ng build --configuration production
+      # Toute faille haute ou critique bloque, sauf les exceptions documentées dans audit-ci.jsonc
+      - name: Failles connues des dépendances (haute ou critique)
+        run: npx --yes audit-ci@7.1.0 --config audit-ci.jsonc
+
+  images:
+    name: Images Docker (construction)
+    runs-on: ubuntu-latest
+    needs: [backend, admin-server, frontend]
+    steps:
+      - uses: actions/checkout@v7
+      - name: Construire les trois images (sans les publier)
+        run: |
+          for image in app nginx admin; do
+            docker build -f "deploy/$image/Dockerfile" -t "sygefe-$image:ci" .
+          done
+      - name: Configuration nginx valide
+        run: docker run --rm --add-host sygefe-app:127.0.0.1 sygefe-nginx:ci nginx -t

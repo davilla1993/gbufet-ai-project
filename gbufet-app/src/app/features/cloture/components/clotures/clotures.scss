@@ -1,0 +1,66 @@
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 24px; gap: 16px;
+}
+.page-sub { font-size: 14px; color: var(--text-muted); margin-top: 6px; max-width: 760px; }
+.select-exercice { min-width: 260px; }
+
+.bloc { margin-bottom: 20px; }
+.bloc-note { margin: 4px 0 0; }
+.card-title .badge { margin-left: 8px; vertical-align: middle; }
+
+/* ── Trimestres ── */
+.trimestres-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+}
+.trimestre-card {
+  display: flex; flex-direction: column; gap: 12px;
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; background: var(--bg-surface);
+
+  &.ouvert  { border-color: var(--success); background: var(--success-bg); }
+  &.inactif { background: var(--bg-app); }
+}
+.t-header { display: flex; justify-content: space-between; align-items: center; }
+.t-title  { font-size: 20px; font-weight: 700; color: var(--text-main); }
+.t-actions {
+  display: flex; flex-direction: column; gap: 8px; margin-top: auto;
+  .btn { justify-content: center; }
+}
+
+/* ── Étapes d'une clôture : dossiers, visas ── */
+.etape { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.etape-titre { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+.etape-ok      { display: flex; align-items: center; gap: 6px; color: var(--success); font-weight: 600; }
+.etape-attente { display: flex; align-items: center; gap: 6px; color: var(--warning); font-weight: 600; }
+.liste-dossiers { margin: 0; padding-left: 18px; color: var(--text-main); line-height: 1.6; }
+
+/* ── Exercice ── */
+.exercice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+.etape-carte {
+  gap: 8px; padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--bg-surface);
+  .btn { align-self: flex-start; margin-top: 4px; }
+}
+.blocages {
+  margin-top: 16px; padding: 12px 16px;
+  border: 1px solid var(--warning-border); border-radius: 8px; background: var(--warning-bg);
+  font-size: 13px; color: var(--text-main);
+  ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.6; }
+}
+.blocages-titre { font-weight: 700; }
+.pret {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 16px; padding: 12px 16px;
+  border: 1px solid var(--success-border); border-radius: 8px; background: var(--success-bg);
+  font-size: 13px; font-weight: 600; color: var(--success);
+}
+.exercice-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+
+.modal-texte { margin: 0 0 10px; line-height: 1.5; }

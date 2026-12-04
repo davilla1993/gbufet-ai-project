@@ -1,0 +1,117 @@
+@use '../elaboration-common';
+
+.detail-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  gap: 16px;
+
+  .detail-modal-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .detail-code {
+    font-size: 18px;
+    font-weight: 900;
+    font-family: var(--font-num); font-variant-numeric: tabular-nums;
+    color: var(--primary);
+  }
+
+  .detail-libelle {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+}
+
+/* Infos ligne */
+.detail-info-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.detail-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-info-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.detail-info-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+/* Bloc justification */
+.detail-justif-block {
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.detail-justif-text {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-main);
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+/* Trimesters dans détail */
+.detail-quarter {
+  background: var(--bg-app);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px;
+  text-align: center;
+
+  .detail-quarter-label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--primary);
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+
+  .detail-quarter-val {
+    font-size: 14px;
+    font-weight: 700;
+    font-family: var(--font-num); font-variant-numeric: tabular-nums;
+    color: var(--text-main);
+  }
+}
+
+/* ── Ajustements de mise en page ── */
+.detail-header-actions { display: flex; align-items: center; gap: 12px; }
+.detail-info-label.label-espace { margin-bottom: 8px; }
+.detail-justif-block.detail-justif-rejet { background: #fff1f2; border-color: var(--danger-border); margin-top: 12px; }
+.detail-info-label.label-rejet { margin-bottom: 8px; color: #be123c; font-weight: 700; }
+.form-fieldset.fieldset-execution { margin-top: 16px; }
+.detail-info-row.row-espace { margin-top: 12px; }
+.detail-info-item.item-pleine-largeur { width: 100%; }
+
+.mention-correction {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--info, #1d4ed8);
+  .mi { font-size: 18px; }
+}

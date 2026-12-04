@@ -1,0 +1,54 @@
+# Dependabot : propose chaque semaine (pull requests) les mises à jour de dépendances,
+# et immédiatement celles qui corrigent une faille connue (alertes Dependabot à activer
+# dans Settings → Code security). Rien n'est fusionné automatiquement.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /gbufet-backend
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    # Montées de version majeures (ex. Spring Boot 5) : décidées à la main, pas proposées ici
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: maven
+    directory: /gbufet-admin-server
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
+    directory: /gbufet-app
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 5
+    groups:
+      # Les paquets Angular doivent avancer ensemble (même version exacte)
+      angular:
+        patterns: ["@angular/*", "@angular-devkit/*"]
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: docker
+    directories: ["/deploy/app", "/deploy/admin", "/deploy/nginx"]
+    schedule: { interval: weekly, day: monday }
+    open-pull-requests-limit: 3
+    # Java reste en 21 (LTS) et Node en 22 : un changement de version se décide à part.
+    # Les étiquettes « maven:3.9.x-eclipse-temurin-21 » mêlent deux versions (Maven et Java) :
+    # Dependabot les ferait passer à un autre Java, elles sont mises à jour à la main.
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        versions: [">= 22"]
+      - dependency-name: "maven"
+      - dependency-name: "node"
+        versions: [">= 23"]
+      # nginx : branches stables seulement (numéro pair). Les impairs sont les branches de développement.
+      - dependency-name: "nginx"
+        versions: [">= 1.31, < 1.32", ">= 1.33, < 1.34", ">= 1.35, < 1.36", ">= 1.37, < 1.38"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }

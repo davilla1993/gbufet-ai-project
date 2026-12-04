@@ -1,0 +1,51 @@
+<dialog appModale class="modal-dialog" (fermer)="annuler.emit()">
+  <div class="card modal-content">
+    <div class="card-header">
+      <h3 class="card-title">{{ titreFormulaire(element() !== null, form.controls.niveau.value) }}</h3>
+      <button class="btn btn-ghost btn-fermer" (click)="annuler.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="card-body">
+      <form [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-grid">
+          @if (parent(); as p) {
+            <div class="form-group full-width parent-info">
+              <span class="form-label">Parent :</span>
+              <strong>{{ p.code }} – {{ p.libelle }}</strong>
+            </div>
+          }
+          <div class="form-group">
+            <label for="nomenclature-element-code" class="form-label">Code <span class="req" aria-hidden="true">*</span></label>
+            <input id="nomenclature-element-code" aria-required="true" type="text" class="form-input font-mono" formControlName="code"
+                   [placeholder]="exempleCode(form.controls.niveau.value)">
+            @if (form.controls.code.touched && form.controls.code.hasError('required')) {
+              <span class="field-error" role="alert">Le code est obligatoire</span>
+            }
+          </div>
+          <div class="form-group">
+            <label for="nomenclature-element-niveau" class="form-label">Niveau</label>
+            <input id="nomenclature-element-niveau" type="number" class="form-input niveau-readonly" formControlName="niveau" [readonly]="true">
+          </div>
+          <div class="form-group full-width">
+            <label for="nomenclature-element-libelle" class="form-label">Libellé <span class="req" aria-hidden="true">*</span></label>
+            <input id="nomenclature-element-libelle" aria-required="true" type="text" class="form-input" formControlName="libelle"
+                   placeholder="Intitulé de la ligne budgétaire">
+            @if (form.controls.libelle.touched) {
+              @if (form.controls.libelle.hasError('required')) {
+                <span class="field-error" role="alert">Le libellé est obligatoire</span>
+              } @else if (form.controls.libelle.hasError('minlength')) {
+                <span class="field-error" role="alert">Le libellé doit contenir au moins 3 caractères</span>
+              }
+            }
+          </div>
+        </div>
+        @if (saveError()) {
+          <div class="save-error"><span class="material-icons-round mi">warning</span> {{ saveError() }}</div>
+        }
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="annuler.emit()">Annuler</button>
+          <button type="submit" class="btn btn-primary" [disabled]="form.invalid">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</dialog>

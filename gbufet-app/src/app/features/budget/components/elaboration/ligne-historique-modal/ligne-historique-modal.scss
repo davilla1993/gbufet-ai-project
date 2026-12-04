@@ -1,0 +1,86 @@
+/* Journal des actions d'une ligne : une entrée par action, la plus récente en tête. */
+.journal {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 14px;
+  border-left: 2px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.journal-entree {
+  position: relative;
+  padding-left: 12px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: -21px;
+    top: 4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    border: 2px solid var(--bg-surface);
+  }
+
+  /* Point de la couleur du badge du statut (classe issue de statutBadgeClass) */
+  &.point-badge-secondary::before { background: var(--text-muted); }
+  &.point-badge-warning::before   { background: var(--warning); }
+  &.point-badge-info::before      { background: var(--info); }
+  &.point-badge-success::before   { background: var(--success); }
+  &.point-badge-danger::before    { background: var(--danger); }
+}
+
+.journal-tete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.journal-action { font-weight: 700; color: var(--text-main); }
+
+.journal-meta {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.journal-role { font-style: italic; }
+
+.journal-valeurs {
+  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+}
+.journal-valeur {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 8px;
+
+  dt { color: var(--text-muted); }
+  dd { margin: 0; overflow-wrap: anywhere; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+}
+.valeur-avant { color: var(--text-muted); text-decoration: line-through; }
+.valeur-apres { font-weight: 700; color: var(--text-main); }
+.fleche { font-size: 14px; vertical-align: middle; margin: 0 4px; color: var(--text-muted); }
+
+.journal-motif {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+
+  .mi { font-size: 16px; }
+}
+
+@media (max-width: 560px) {
+  .journal-valeur { grid-template-columns: 1fr; gap: 0; }
+}

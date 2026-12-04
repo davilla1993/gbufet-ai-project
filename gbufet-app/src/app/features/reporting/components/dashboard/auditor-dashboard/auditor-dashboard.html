@@ -1,0 +1,157 @@
+@if (loading()) {
+  <div class="loading-state">Chargement du tableau de bord…</div>
+} @else {
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       DASHBOARD AUDITOR
+  ══════════════════════════════════════════════════════════════════════════ -->
+
+  <!-- KPI Audit -->
+  <div class="kpi-grid">
+
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><span class="material-icons-round mi">assignment</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Total actions (journal)</div>
+        <div class="kpi-value">{{ auditTotalActions() }}</div>
+        <div class="kpi-sub">Historique complet</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><span class="material-icons-round mi">check_circle</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Actions réussies</div>
+        <div class="kpi-value">{{ auditSuccessCount() }}</div>
+        <div class="kpi-sub">Sur l'ensemble du journal</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-dynamic" [style.--taux-color]="'#dc2626'">
+      <div class="kpi-icon"><span class="material-icons-round mi">cancel</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Actions en échec</div>
+        <div class="kpi-value">{{ auditFailedCount() }}</div>
+        <div class="kpi-sub">Opérations refusées ou en erreur</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon"><span class="material-icons-round mi">folder</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Entités suivies</div>
+        <div class="kpi-value">{{ auditEntityTypes() }}</div>
+        <div class="kpi-sub">Types d'objets audités</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Graphiques Audit -->
+  <div class="tables-row">
+
+    <!-- Répartition par action -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Répartition par action</h3>
+        <span class="card-sub">Actions les plus fréquentes</span>
+      </div>
+      <div class="card-body">
+        @if (auditByAction().length === 0) {
+          <div class="table-empty">Aucune donnée d'audit disponible.</div>
+        } @else {
+          <div class="audit-bars">
+            @let maxCount = auditByAction()[0].count;
+            @for (item of auditByAction(); track item.action) {
+              <div class="audit-bar-row">
+                <div class="audit-bar-label">
+                  <span><span class="material-icons-round mi">{{ auditActionIcon(item.action) }}</span></span>
+                  <span class="font-bold">{{ actionLabel(item.action) }}</span>
+                </div>
+                <div class="audit-bar-track">
+                  <div class="audit-bar-fill" [style.width.%]="(item.count / maxCount) * 100"></div>
+                </div>
+                <span class="audit-bar-count">{{ item.count }}</span>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Répartition par entité -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Répartition par entité</h3>
+        <span class="card-sub">Les 5 entités les plus modifiées</span>
+      </div>
+      <div class="card-body no-pad">
+        @if (auditByEntity().length === 0) {
+          <div class="table-empty">Aucune donnée.</div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Type d'Entité</th>
+                  <th class="text-right">Nb. actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of auditByEntity(); track e.entity) {
+                  <tr>
+                    <td class="font-bold">{{ entityLabel(e.entity) }}</td>
+                    <td class="text-right font-mono text-primary">{{ e.count }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Journal d'Audit (Extrait) -->
+  <div class="card carte-journal">
+      <div class="card-header">
+        <h3 class="card-title">Dernières actions d'Audit</h3>
+        <span class="card-sub">Dernières entrées</span>
+      </div>
+      <div class="card-body no-pad">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Utilisateur</th>
+                <th>Action</th>
+                <th>Statut</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (log of auditLogs().slice(0, 8); track log.publicId) {
+                <tr>
+                  <td class="text-xs font-mono">{{ log.actionDate | date:'dd/MM/yyyy HH:mm' }}</td>
+                  <td class="font-bold">{{ log.username || 'SYS' }}</td>
+                  <td class="text-xs">
+                    <span class="audit-action-badge" [class.audit-create]="log.action === 'CREATE'"
+                          [class.audit-update]="log.action.startsWith('UPDATE')"
+                          [class.audit-delete]="log.action === 'DELETE'">
+                      {{ actionLabel(log.action) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="status-dot" [class.status-active]="log.status === 'SUCCESS'"
+                          [class.status-blocked]="log.status === 'FAILED'">
+                      {{ log.status === 'SUCCESS' ? 'Succès' : 'Échec' }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+  </div>
+}

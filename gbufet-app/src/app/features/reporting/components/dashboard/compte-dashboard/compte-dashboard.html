@@ -1,0 +1,145 @@
+@if (loading()) {
+  <div class="loading-state">Chargement du tableau de bord…</div>
+} @else {
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       DASHBOARD COMPTE FONDS D'ÉQUIPEMENT (ACF, CDCF, TGE)
+       ══════════════════════════════════════════════════════════════════════════ -->
+
+  <!-- Décisions attendues du TGE -->
+  @if (depassementsEnAttente() > 0) {
+    <div class="alerte-decision" role="status">
+      <span class="material-icons-round mi" aria-hidden="true">warning_amber</span>
+      <span class="alerte-decision-texte">
+        @if (depassementsEnAttente() > 1) {
+          <strong>{{ depassementsEnAttente() }} dépassements</strong> attendent votre approbation.
+        } @else {
+          <strong>Un dépassement</strong> attend votre approbation.
+        }
+      </span>
+      <a class="btn btn-primary btn-sm" routerLink="/compte/releve" [queryParams]="{ onglet: 'PENDING' }">Traiter</a>
+    </div>
+  }
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+
+    <!-- Card 1: Solde actuel -->
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><span class="material-icons-round mi">account_balance</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Solde actuel</div>
+        @if (compte(); as c) {
+          <div class="kpi-value" [class.montant-negatif]="c.solde < 0">{{ fmtShort(c.solde) }} <span class="kpi-unit">FCFA</span></div>
+          @if (c.solde < 0) {
+            <div class="kpi-sub"><span class="badge badge-danger">Découvert</span></div>
+          } @else {
+            <div class="kpi-sub">Compte Fonds d'Équipement</div>
+          }
+        } @else {
+          <div class="kpi-value">—</div>
+          <div class="kpi-sub">Solde indisponible</div>
+        }
+      </div>
+    </div>
+
+    <!-- Card 2: Total Crédits -->
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon">↑</div>
+      <div class="kpi-body">
+        <div class="kpi-label">Total des crédits</div>
+        <div class="kpi-value val-credit">{{ fmtShort(compte()?.totalCredits ?? 0) }} <span class="kpi-unit">FCFA</span></div>
+        <div class="kpi-sub">Flux entrants validés</div>
+      </div>
+    </div>
+
+    <!-- Card 3: Total Débits -->
+    <div class="kpi-card kpi-dynamic" [style.--taux-color]="'#dc2626'">
+      <div class="kpi-icon">↓</div>
+      <div class="kpi-body">
+        <div class="kpi-label">Total des débits</div>
+        <div class="kpi-value val-debit">{{ fmtShort(compte()?.totalDebits ?? 0) }} <span class="kpi-unit">FCFA</span></div>
+        <div class="kpi-sub">Flux sortants validés</div>
+      </div>
+    </div>
+
+    <!-- Card 4: Exercice actif -->
+    <div class="kpi-card kpi-purple">
+      <div class="kpi-icon"><span class="material-icons-round mi">event</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Exercice actif</div>
+        <div class="kpi-value">{{ exerciceAnnee() }}</div>
+        <div class="kpi-sub">{{ exerciceLibelle() }}</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Ligne 2: Dernières Opérations -->
+  <div class="card carte-operations">
+    <div class="card-header">
+      <h3 class="card-title">Dernières opérations validées — Compte Fonds d'Équipement</h3>
+      <span class="card-sub">Les 5 mouvements les plus récents</span>
+    </div>
+    <div class="card-body no-pad">
+      @if (operations().length === 0) {
+        <div class="table-empty">Aucune opération validée enregistrée pour cet exercice.</div>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Libellé</th>
+                <th>Référence</th>
+                <th class="text-right">Montant (FCFA)</th>
+                <th class="text-right">Solde après</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (op of operations(); track op.publicId) {
+                <tr>
+                  <td class="font-mono text-sm">{{ op.dateOperation | date:'dd/MM/yyyy' }}</td>
+                  <td>
+                    @if (op.typeOperation === 'CREDIT') {
+                      <span class="badge-credit">CRÉDIT</span>
+                    } @else {
+                      <span class="badge-debit">DÉBIT</span>
+                    }
+                  </td>
+                  <td class="td-lib font-bold" [title]="op.libelle">{{ op.libelle }}
+                    @if (estDepassementAutorise(op)) {
+                      <div><span class="badge badge-warning badge-depassement">Dépassement autorisé TGE</span></div>
+                    }
+                  </td>
+                  <td class="font-mono text-sm text-muted">{{ op.reference || '—' }}</td>
+                  <td class="text-right font-mono"
+                      [class.val-credit]="op.typeOperation === 'CREDIT'"
+                      [class.val-debit]="op.typeOperation === 'DEBIT'">
+                    {{ op.typeOperation === 'CREDIT' ? '+' : '-' }}{{ fmt(op.montant) }}
+                  </td>
+                  <td class="text-right font-mono font-bold" [class.montant-negatif]="(op.soldeApres ?? 0) < 0">{{ fmt(op.soldeApres) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Message informatif de rôle -->
+  <div class="card info-role">
+    <div class="info-role-corps">
+      <div class="info-role-icone"><span class="material-icons-round mi">shield</span></div>
+      <div>
+        <h4 class="info-role-titre">Espace trésorerie et Fonds d'Équipement</h4>
+        <p class="info-role-texte">
+          Ce tableau de bord présente les métriques clés de gestion du <strong>Compte Fonds d'Équipement</strong>.<br>
+          Pour consulter le relevé ou traiter les opérations, ouvrez le menu
+          <strong>« Compte Fonds d'Équipement »</strong>.
+        </p>
+      </div>
+    </div>
+  </div>
+}

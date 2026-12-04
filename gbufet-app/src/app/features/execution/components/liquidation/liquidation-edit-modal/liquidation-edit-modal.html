@@ -1,0 +1,77 @@
+<dialog appModale class="modal-dialog modal-lg" (fermer)="closed.emit()" [occupee]="saving()">
+  <div class="card">
+    <div class="modal-header">
+      <div>
+        <h3 class="modal-title">Modifier la liquidation</h3>
+        <p class="modal-sub font-mono">{{ liquidation().ligneCode }} — {{ liquidation().ligneLibelle }}</p>
+      </div>
+      <button class="btn-close" (click)="closed.emit()"><span class="material-icons-round mi">close</span></button>
+    </div>
+    <div class="modal-body">
+      @if (error()) {
+        <div class="field-error erreur-modal" role="alert"><span class="material-icons-round mi">warning</span> {{ error() }}</div>
+      }
+      <form [formGroup]="form">
+        @if (liquidation().typeLiquidation === 'PRESTATION_EXTERNE') {
+          <div class="form-group full">
+            <label for="liquidation-edit-objet" class="form-label">Objet <span class="req" aria-hidden="true">*</span></label>
+            <input id="liquidation-edit-objet" aria-required="true" type="text" class="form-input" formControlName="objet" [maxlength]="objetMax" placeholder="Ex : Acquisition de 2 véhicules administratifs">
+            @if (form.get('objet')?.touched) {
+              @if (form.get('objet')?.hasError('required')) {
+                <span class="field-error" role="alert">L'objet est obligatoire pour une prestation externe</span>
+              } @else if (form.get('objet')?.hasError('minlength')) {
+                <span class="field-error" role="alert">Minimum 3 caractères</span>
+              }
+            }
+          </div>
+        }
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="liquidation-edit-montant" class="form-label">Montant (FCFA) <span class="req" aria-hidden="true">*</span></label>
+            <input id="liquidation-edit-montant" aria-required="true" type="text" appMontant class="form-input font-mono" formControlName="montant">
+            @if (form.get('montant')?.touched) {
+              @if (form.get('montant')?.hasError('required')) {
+                <span class="field-error" role="alert">Le montant est obligatoire</span>
+              } @else if (form.get('montant')?.hasError('min')) {
+                <span class="field-error" role="alert">Le montant doit être positif</span>
+              }
+            }
+          </div>
+          <div class="form-group">
+            <!-- Un seul trimestre peut être ouvert : il est repris d'office, comme à la création -->
+            <label for="liquidation-edit-trimestre" class="form-label">Trimestre</label>
+            <input id="liquidation-edit-trimestre" type="text" class="form-input" readonly
+                   [value]="trimestreOuvert() ? 'T' + trimestreOuvert() + ' – Ouvert' : ''">
+            @if (erreurTrimestres()) {
+              <span class="field-error" role="alert">Impossible de charger les trimestres : fermez puis rouvrez cette fenêtre</span>
+            } @else if (trimestresCharges() && !trimestreOuvert()) {
+              <span class="field-error" role="alert">Aucun trimestre n'est ouvert : la modification est impossible</span>
+            } @else if (trimestreOuvert() && trimestreOuvert() !== liquidation().trimestre) {
+              <span class="text-xs text-muted">Saisie sur T{{ liquidation().trimestre }} ; elle passera sur le trimestre en cours.</span>
+            } @else {
+              <span class="text-xs text-muted">Trimestre en cours, renseigné automatiquement.</span>
+            }
+          </div>
+          <div class="form-group">
+            <label for="liquidation-edit-date-liquidation" class="form-label">Date <span class="req" aria-hidden="true">*</span></label>
+            <input id="liquidation-edit-date-liquidation" aria-required="true" type="date" class="form-input" formControlName="dateLiquidation">
+          </div>
+        </div>
+        <div class="form-group full form-group-espace-court">
+          <span class="form-label">Pièces justificatives <span class="text-muted">(facultatives)</span></span>
+          <app-pieces-saisie #pieces [form]="form" [liquidationPublicId]="liquidation().publicId!" />
+        </div>
+        <div class="form-group full form-group-espace-court">
+          <label for="liquidation-edit-observation" class="form-label">Observation <span class="text-muted">(facultative)</span></label>
+          <textarea id="liquidation-edit-observation" class="form-input" rows="2" formControlName="observation" maxlength="2000" placeholder="Observations éventuelles"></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" (click)="closed.emit()" [disabled]="saving()">Annuler</button>
+      <button class="btn btn-primary" (click)="confirm()" [disabled]="saving() || form.invalid">
+        @if (saving()) { Enregistrement… } @else { Enregistrer }
+      </button>
+    </div>
+  </div>
+</dialog>

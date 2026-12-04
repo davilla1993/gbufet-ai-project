@@ -1,0 +1,84 @@
+// Styles partagés par l'écran des liquidations et ses composants (styles encapsulés par composant) :
+// en-tête, champs de formulaire, cadre des modales, badges, grilles de détail, utilitaires.
+
+/* ── En-tête de page ── */
+.page-header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 20px; gap: 16px;
+}
+.page-title { font-size: 24px; font-weight: 700; color: var(--text-main); margin: 0; letter-spacing: -0.02em; }
+.page-sub   { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+
+
+/* ── Grille formulaire ── */
+.form-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 4px;
+}
+.full { grid-column: 1 / -1; }
+
+.input-error { border-color: #f87171 !important; }
+textarea.form-input { resize: vertical; }
+
+.type-icon  { font-size: 22px; flex-shrink: 0; }
+
+.no-pad { padding: 0 !important; }
+
+/* ══════════════════════════════════════════════════════════
+   MODAUX
+   ══════════════════════════════════════════════════════════ */
+
+.modal-dialog { max-width: 460px; }
+.modal-dialog.modal-lg { max-width: 640px; }
+
+/* ── Avertissement motif ── */
+.confirm-warning {
+  font-size: 12px; color: #92400e; background: var(--warning-bg);
+  border: 1px solid #fcd34d; border-radius: 6px; padding: 8px 12px; margin: 0;
+}
+
+.detail-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px;
+}
+.detail-item { display: flex; flex-direction: column; gap: 2px; }
+.detail-label { font-size: 12px; color: var(--text-muted); font-weight: 500; }
+
+/* ── Badges ── */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.badge-trimestre { background: #f0f9ff; color: #0369a1; padding: 2px 7px; border-radius: 999px; font-size: 12px; font-weight: 700; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* ── Badge direction ── */
+.dir-badge {
+  display: inline-block; padding: 2px 8px;
+  background: var(--primary-light); color: var(--primary);
+  border-radius: 4px; font-size: 12px; font-weight: 700;
+  font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+
+/* ── Divers ── */
+
+/* ── Espacements (ex-styles en ligne) ── */
+.page-title.page-title-sous-retour { margin-top: 8px; }
+.section-title.section-title-espace { margin-top: 20px; }
+.form-group.form-group-espace { margin-top: 16px; }
+.form-group.form-group-espace-court { margin-top: 12px; }
+.confirm-warning.confirm-warning-espace { margin-top: 12px; }
+.confirm-warning.confirm-warning-info { margin-top: 8px; color: var(--info); }
+.objet-hb.objet-hb-espace { margin-top: 12px; }
+.card.carte-historique { margin-bottom: 16px; }
+.field-error.erreur-modal { margin-bottom: 12px; }
+
+/* Fenêtre de détail : blocs de pièces, d'observation et de rejet */
+.detail-block.detail-block-espace-large { margin-top: 16px; }
+.detail-block.detail-block-espace { margin-top: 12px; }
+.detail-label.detail-label-espace-large { margin-bottom: 8px; }
+.detail-label.detail-label-espace { margin-bottom: 6px; }
+
+/* Liste des liquidations */
+.contenu-liste { padding-top: 16px; }
+th.col-trimestre { width: 48px; }
+th.col-detail { width: 110px; }
+.card-footer.pied-pagination {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 1rem; border-top: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.05);
+}
+

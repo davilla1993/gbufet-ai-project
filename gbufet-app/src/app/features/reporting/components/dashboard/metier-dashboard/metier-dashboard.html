@@ -1,0 +1,292 @@
+@if (loading()) {
+  <div class="loading-state">Chargement du tableau de bord…</div>
+} @else {
+  <!-- ══════════════════════════════════════════════════════════════════════════
+       DASHBOARD MÉTIER (AFM, OD, OP, TGE, CDFM, CDCF, ACF)
+  ══════════════════════════════════════════════════════════════════════════ -->
+
+  <!-- KPI Cards -->
+  <div class="kpi-grid">
+
+    <div class="kpi-card kpi-blue">
+      <div class="kpi-icon"><span class="material-icons-round">account_balance_wallet</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Budget prévisionnel</div>
+        <div class="kpi-value">{{ fmtShort(totalPrevisionnel()) }} <span class="kpi-unit">FCFA</span></div>
+        <div class="kpi-sub">{{ lignesD4A().length }} ligne(s) adoptée(s)</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-green">
+      <div class="kpi-icon"><span class="material-icons-round">payments</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">Total exécuté</div>
+        <div class="kpi-value">{{ fmtShort(totalExecute()) }} <span class="kpi-unit">FCFA</span></div>
+        <div class="kpi-sub">Exercice {{ exerciceAnnee() }}</div>
+      </div>
+    </div>
+
+    <div class="kpi-card kpi-dynamic" [style.--taux-color]="tauxColor(tauxGlobal())">
+      <div class="kpi-icon"><span class="material-icons-round">donut_large</span></div>
+      <div class="kpi-body">
+        <div class="kpi-label">{{ isUserDirection() ? "Taux d'Exécution" : "Taux d'Exécution Global" }}</div>
+        <div class="kpi-value kpi-taux">{{ tauxGlobal() }}%</div>
+        <div class="kpi-progress">
+          <div class="kpi-progress-fill" [style.width.%]="tauxGlobal()" [style.background]="tauxColor(tauxGlobal())"></div>
+        </div>
+      </div>
+    </div>
+
+    @if (canSeeCompte()) {
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-icon"><span class="material-icons-round">account_balance</span></div>
+        <div class="kpi-body">
+          <div class="kpi-label">Solde du compte Fonds d'Équipement</div>
+          @if (compte(); as c) {
+            <div class="kpi-value">{{ fmtShort(c.solde) }} <span class="kpi-unit">FCFA</span></div>
+            <div class="kpi-sub">Crédits : {{ fmtShort(c.totalCredits) }} · Débits : {{ fmtShort(c.totalDebits) }}</div>
+          } @else {
+            <div class="kpi-value">—</div>
+            <div class="kpi-sub">Solde indisponible</div>
+          }
+        </div>
+      </div>
+    } @else {
+      <div class="kpi-card kpi-purple">
+        <div class="kpi-icon"><span class="material-icons-round">savings</span></div>
+        <div class="kpi-body">
+          <div class="kpi-label">Crédits budgétaires disponibles</div>
+          <div class="kpi-value">{{ fmtShort(totalDisponible()) }} <span class="kpi-unit">FCFA</span></div>
+          <div class="kpi-sub">Prévisionnel : {{ fmtShort(totalPrevisionnel()) }}</div>
+        </div>
+      </div>
+    }
+
+  </div>
+
+  <!-- Graphiques -->
+  <div class="charts-row">
+
+    <!-- Barres T1–T4 -->
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title">Dotation et exécution par trimestre</h3>
+        <div class="chart-legend">
+          <span class="legend-dot dot-blue"></span><span>Dotation</span>
+          <span class="legend-dot dot-green"></span><span>Exécuté</span>
+        </div>
+      </div>
+      <div class="card-body">
+        @if (lignesD4A().length === 0) {
+          <div class="chart-empty">Aucune ligne adoptée pour cet exercice.</div>
+        } @else {
+          <div class="bar-chart-wrap">
+            <div class="bar-chart">
+              @for (bar of quarterBars(); track bar.label) {
+                <div class="bar-group">
+                  <div class="bar-taux-label" [style.color]="tauxColor(bar.taux)">{{ bar.taux }}%</div>
+                  <div class="bar-bars">
+                    <div class="bar bar-dot" [style.height.px]="bar.dotH" [title]="fmt(bar.dot) + ' FCFA (dotation)'"></div>
+                    <div class="bar bar-ex"  [style.height.px]="bar.exH"  [title]="fmt(bar.ex) + ' FCFA (exécuté)'"></div>
+                  </div>
+                  <div class="bar-label">{{ bar.label }}</div>
+                  <div class="bar-amount">{{ fmtShort(bar.dot) }}</div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Donut budget -->
+    <div class="card chart-card">
+      <div class="card-header">
+        <h3 class="card-title">Exécution du budget adopté</h3>
+        <span class="card-sub">{{ fmtShort(totalPrevisionnel()) }} FCFA prévisionnel</span>
+      </div>
+      <div class="card-body donut-body">
+        @if (totalPrevisionnel() === 0) {
+          <div class="chart-empty">Aucune ligne adoptée pour cet exercice.</div>
+        } @else {
+          <div class="donut-wrap">
+            <svg viewBox="0 0 120 120" class="donut-svg">
+              <circle cx="60" cy="60" r="45" fill="none" stroke="#e2e8f0" stroke-width="14"/>
+              @for (seg of donutSegments(); track seg.label) {
+                @if (seg.amount > 0) {
+                  <circle cx="60" cy="60" r="45" fill="none"
+                    [attr.stroke]="seg.color"
+                    stroke-width="14"
+                    [attr.stroke-dasharray]="seg.dash + ' ' + DONUT_C"
+                    [attr.stroke-dashoffset]="DONUT_C - seg.offset"
+                    transform="rotate(-90 60 60)"
+                    class="donut-seg"/>
+                }
+              }
+              <text x="60" y="54" text-anchor="middle" class="donut-count">{{ tauxGlobal() }}%</text>
+              <text x="60" y="68" text-anchor="middle" class="donut-sub">exécuté</text>
+            </svg>
+
+            <div class="donut-legend">
+              @for (seg of donutSegments(); track seg.label) {
+                <div class="donut-leg-item">
+                  <span class="donut-leg-dot" [style.background]="seg.color"></span>
+                  <span class="donut-leg-label">{{ seg.label }}</span>
+                  <span class="donut-leg-val">{{ fmtShort(seg.amount) }}</span>
+                  <span class="donut-leg-pct text-muted">{{ seg.pct }}%</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Tables synthétiques -->
+  <div class="tables-row" [class.tables-row--single]="!canSeeLiquidations()">
+
+    <!-- Top lignes -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Top 5 des lignes — taux d'exécution</h3>
+        <span class="card-sub">Lignes adoptées, tous trimestres</span>
+      </div>
+      <div class="card-body no-pad">
+        @if (topLignes().length === 0) {
+          <div class="table-empty">Aucune ligne adoptée n'a encore été exécutée.</div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Libellé</th>
+                  <th>Dir.</th>
+                  <th class="text-right">Prévisionnel</th>
+                  <th class="text-right">Exécuté</th>
+                  <th class="col-taux">Taux</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (l of topLignes(); track l.cle) {
+                  @let taux = tauxExec(l.execute, l.previsionnel);
+                  <tr>
+                    <td class="font-mono font-bold text-primary">{{ l.code }}</td>
+                    <td class="td-lib td-lib-fluide" [title]="l.libelle"><span class="lib-2l">{{ l.libelle }}</span></td>
+                    <td><span class="dir-badge">{{ l.direction }}</span></td>
+                    <td class="text-right font-mono">{{ fmt(l.previsionnel) }}</td>
+                    <td class="text-right font-mono" [style.color]="tauxColor(taux)">{{ fmt(l.execute) }}</td>
+                    <td>
+                      <div class="inline-bar">
+                        <div class="inline-fill" [style.width.%]="taux" [style.background]="tauxColor(taux)"></div>
+                      </div>
+                      <span class="inline-pct" [style.color]="tauxColor(taux)">{{ taux }}%</span>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Dernières liquidations (vue globale avec liquidation:read uniquement) -->
+    @if (canSeeLiquidations()) {
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Dernières liquidations</h3>
+        <span class="card-sub">5 plus récentes</span>
+      </div>
+      <div class="card-body no-pad">
+        @if (liquidations().length === 0) {
+          <div class="table-empty">Aucune liquidation pour cet exercice.</div>
+        } @else {
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Ligne</th>
+                  <th>Dir.</th>
+                  <th class="text-right">Montant</th>
+                  <th>Statut</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (liq of liquidations(); track liq.publicId) {
+                  <tr>
+                    <td class="font-mono text-sm">{{ liq.dateLiquidation | date:'dd/MM/yyyy' }}</td>
+                    <td class="td-lib">
+                      <span class="font-bold font-mono text-primary">{{ liq.ligneCode }}</span>
+                      <span class="text-muted text-sm"> – {{ liq.ligneLibelle }}</span>
+                    </td>
+                    <td><span class="dir-badge">{{ liq.directionCode }}</span></td>
+                    <td class="text-right font-mono font-bold">{{ fmt(liq.montant) }}</td>
+                    <td><span class="liq-badge" [ngClass]="liqBadgeClass(liq.statutCode)">{{ liq.statutLibelle }}</span></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </div>
+    } <!-- /canSeeLiquidations -->
+
+  </div>
+
+  <!-- Dernières opérations compte Fonds d'Équipement (CDCF / TGE uniquement) -->
+  @if (canSeeCompteDetail() && operations().length > 0) {
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">Dernières opérations — compte Fonds d'Équipement</h3>
+        <span class="card-sub">5 plus récentes</span>
+      </div>
+      <div class="card-body no-pad">
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Libellé</th>
+                <th>Référence</th>
+                <th class="text-right">Montant (FCFA)</th>
+                <th class="text-right">Solde après</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (op of operations(); track op.publicId) {
+                <tr>
+                  <td class="font-mono text-sm">{{ op.dateOperation | date:'dd/MM/yyyy' }}</td>
+                  <td>
+                    @if (op.typeOperation === 'CREDIT') {
+                      <span class="badge-credit">CRÉDIT</span>
+                    } @else {
+                      <span class="badge-debit">DÉBIT</span>
+                    }
+                  </td>
+                  <td class="td-lib" [title]="op.libelle">{{ op.libelle }}
+                    @if (estDepassementAutorise(op)) {
+                      <div><span class="badge badge-warning badge-depassement">Dépassement autorisé TGE</span></div>
+                    }
+                  </td>
+                  <td class="font-mono text-sm text-muted">{{ op.reference || '—' }}</td>
+                  <td class="text-right font-mono"
+                      [class.val-credit]="op.typeOperation === 'CREDIT'"
+                      [class.val-debit]="op.typeOperation === 'DEBIT'">
+                    {{ op.typeOperation === 'CREDIT' ? '+' : '-' }}{{ fmt(op.montant) }}
+                  </td>
+                  <td class="text-right font-mono font-bold">{{ fmt(op.soldeApres) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+}

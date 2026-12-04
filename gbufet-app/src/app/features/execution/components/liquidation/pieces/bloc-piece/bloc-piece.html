@@ -1,0 +1,63 @@
+<div class="bloc">
+  <div class="bloc-entete">
+    <span class="bloc-titre">{{ piece().libelle }}</span>
+    @if (modifiable) {
+      <button type="button" class="btn-row" [title]="'Retirer la pièce « ' + piece().libelle + ' »'" (click)="retirerPiece.emit()">
+        <span class="material-icons-round mi" aria-hidden="true">close</span>
+        <span class="sr-only">Retirer la pièce {{ piece().libelle }}</span>
+      </button>
+    }
+  </div>
+
+  <div class="bloc-corps">
+    @if (controleNumero(); as controle) {
+      <div class="form-group bloc-numero">
+        <label [for]="idPrefixe() + '-numero'" class="form-label">{{ piece().libelleNumero }} <span class="req" aria-hidden="true">*</span></label>
+        <input [id]="idPrefixe() + '-numero'" type="text" class="form-input font-mono" [formControl]="controle"
+               maxlength="255" [placeholder]="piece().exempleNumero" aria-required="true">
+        @if (controle.invalid && (controle.touched || controle.dirty)) {
+          <span class="field-error" role="alert">Renseignez le numéro de la pièce, ou retirez-la avec ✕.</span>
+        }
+      </div>
+    } @else if (numeroLecture()) {
+      <div class="text-sm">{{ piece().libelleNumero }} : <span class="font-mono">{{ numeroLecture() }}</span></div>
+    }
+
+    <div class="bloc-fichier">
+      @if (fichierEnAttente(); as attente) {
+        <span class="material-icons-round mi" aria-hidden="true">upload_file</span>
+        <span class="text-sm">{{ attente.name }}</span>
+        <span class="text-xs text-muted font-mono">{{ formatTaille(attente.size) }}</span>
+        <span class="text-xs text-muted">(envoyé à l'enregistrement)</span>
+        <button type="button" class="btn-row btn-row-danger" title="Retirer ce fichier" (click)="retirerFichier.emit()">
+          <span class="material-icons-round mi" aria-hidden="true">delete</span><span class="sr-only">Retirer ce fichier</span>
+        </button>
+      } @else if (fichierEnregistre(); as enregistre) {
+        <button type="button" class="lien-fichier" (click)="telecharger.emit(enregistre)" [title]="'Télécharger ' + enregistre.nomFichier">
+          <span class="material-icons-round mi" aria-hidden="true">{{ enregistre.typeMime === 'application/pdf' ? 'picture_as_pdf' : 'image' }}</span>
+          {{ enregistre.nomFichier }}
+        </button>
+        <span class="text-xs text-muted font-mono">{{ formatTaille(enregistre.taille) }}</span>
+        @if (modifiable) {
+          <button type="button" class="btn btn-sm btn-ghost" (click)="ouvrirChoix()">Remplacer</button>
+          <button type="button" class="btn-row btn-row-danger" title="Retirer ce fichier" (click)="retirerFichier.emit()">
+            <span class="material-icons-round mi" aria-hidden="true">delete</span><span class="sr-only">Retirer ce fichier</span>
+          </button>
+        }
+      } @else if (modifiable) {
+        <button type="button" class="btn btn-sm btn-outline" (click)="ouvrirChoix()">
+          <span class="material-icons-round mi" aria-hidden="true">attach_file</span> Joindre un fichier
+        </button>
+        <span class="text-xs text-muted">facultatif — PDF, JPEG ou PNG, 5 Mo au plus</span>
+      } @else {
+        <span class="text-xs text-muted">Aucun fichier joint.</span>
+      }
+    </div>
+    @if (modifiable) {
+      <input #champFichier type="file" class="sr-only" [accept]="accept" tabindex="-1" aria-hidden="true" (change)="surChoix($event)">
+    }
+    @if (erreur()) {
+      <span class="field-error" role="alert">{{ erreur() }}</span>
+    }
+  </div>
+</div>

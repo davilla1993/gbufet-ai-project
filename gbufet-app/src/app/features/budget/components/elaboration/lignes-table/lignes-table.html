@@ -1,0 +1,148 @@
+<div>
+  <div class="card">
+    <div class="card-body no-pad">
+      <div class="table-scroller">
+        <!-- Barre d'outils fournie par la page (recherche, impression) -->
+        <ng-content select="[toolbar]" />
+
+        <table class="data-table budget-table">
+          <thead>
+            <tr>
+              @if (selectionActive()) {
+                <th class="col-check">
+                  <input type="checkbox"
+                         [checked]="allSelected()"
+                         [indeterminate]="someSelected()"
+                         (change)="toggleSelectAll.emit()">
+                </th>
+              }
+              <th class="col-code">Code</th>
+              <th class="col-libelle">Libellé / justification</th>
+              <th>Direction</th>
+              <th>Trimestre</th>
+              <th class="text-right">Prévisionnel</th>
+              <th class="text-right">Exécuté</th>
+              <th class="text-right">Disponible</th>
+              <th>Statut</th>
+              <th class="cell-actions col-actions-w"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @if (loading()) {
+              <tr>
+                <td [attr.colspan]="colCount()" class="cell-vide">
+                  Chargement…
+                </td>
+              </tr>
+            } @else if (lignes().length === 0) {
+              <tr>
+                <td [attr.colspan]="colCount()" class="cell-vide cell-vide-lg">
+                  Aucune ligne dans cette catégorie.
+                </td>
+              </tr>
+            } @else {
+              @for (l of pageLignes(); track l.publicId) {
+                <tr [class.row-selected]="isSelected(l)"
+                    [class.row-blink-danger]="petitMontant(l)"
+                    [style.cursor]="isSelectable(l) || isCorrigeable(l) ? 'pointer' : 'default'"
+                    (click)="onRowClick(l)">
+
+                  @if (selectionActive()) {
+                    <td class="col-check">
+                      @if (isSelectable(l)) {
+                        <input type="checkbox"
+                               [checked]="isSelected(l)"
+                               (click)="$event.stopPropagation(); toggleSelect.emit(l.publicId!)">
+                      }
+                    </td>
+                  }
+
+                  <td class="font-mono font-bold text-primary">{{ l.nomenclature.code }}</td>
+                  <td class="cell-libelle" [title]="l.nomenclature.libelle + (l.justification ? ' — ' + l.justification : '')">
+                    <div class="libelle-2l">{{ l.nomenclature.libelle }}</div>
+                    @if (l.justification) {
+                      <div class="text-xs text-muted truncate ligne-justif">
+                        @if (reportTags(l.justification); as tags) {
+                          @for (t of tags; track $index) { <span class="report-tag">{{ t }}</span> }
+                        } @else {
+                          {{ l.justification }}
+                        }
+                      </div>
+                    }
+                  </td>
+                  <td>
+                    <span class="dir-code-badge">{{ l.direction.code }}</span>
+                  </td>
+                  <td>
+                    @if (l.trimestres && l.trimestres.length > 0) {
+                      <span class="tri-badges-cell">
+                        @for (t of l.trimestres; track t.publicId) {
+                          <span class="tri-badge">{{ t.libelle }}</span>
+                        }
+                      </span>
+                    } @else {
+                      <span class="tri-badge">—</span>
+                    }
+                  </td>
+                  <td class="text-right font-mono">{{ formatAmount(l.montantPrevisionnel) }}</td>
+                  <td class="text-right font-mono font-bold">{{ formatAmount(l.montantExecute) }}</td>
+                  @let dispo = (l.montantPrevisionnel || 0) - (l.montantExecute || 0);
+                  <td class="text-right font-mono font-bold"
+                      [class.text-success]="dispo > 0"
+                      [class.text-danger]="dispo <= 0">
+                    {{ formatAmount(dispo) }}
+                  </td>
+                  <td>
+                    <span class="badge" [ngClass]="statutBadgeClass(l.statut.code)">
+                      {{ l.statut.libelle | statutLibelle: l.statut.code }}
+                    </span>
+                    @if (l.ligneOriginePublicId) {
+                      @if (historiqueVisible()) {
+                        <button type="button" class="badge badge-info badge-corrigee" (click)="$event.stopPropagation(); historique.emit(l)"
+                                title="Correction d'une ligne rejetée : voir l'historique">Corrigée</button>
+                      } @else {
+                        <span class="badge badge-info badge-corrigee-fixe" title="Correction d'une ligne rejetée">Corrigée</span>
+                      }
+                    }
+                  </td>
+                  <td class="cell-actions" (click)="$event.stopPropagation()">
+                    @if (isEditable(l)) {
+                      <button class="btn-row" (click)="edit.emit(l)" title="Modifier" aria-label="Modifier"><span class="material-icons-round mi">edit</span></button>
+                      <button class="btn-row btn-row-danger" (click)="remove.emit(l)" title="Supprimer" aria-label="Supprimer"><span class="material-icons-round mi">delete</span></button>
+                    }
+                    <button class="btn-row" (click)="detail.emit(l)" title="Détail" aria-label="Détail"><span class="material-icons-round mi">search</span></button>
+                    @if (isCorrigeable(l)) {
+                      <button class="btn-row" (click)="corriger.emit(l)" title="Corriger" aria-label="Corriger"><span class="material-icons-round mi">edit_note</span></button>
+                    }
+                    @if (historiqueVisible()) {
+                      <button class="btn-row" (click)="historique.emit(l)" title="Historique" aria-label="Historique"><span class="material-icons-round mi">history</span></button>
+                    }
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+          @if (!loading() && lignes().length > 0) {
+            <tfoot>
+              <tr class="total-row general-total">
+                <td [attr.colspan]="labelColspan()" class="text-right total-label">TOTAL GÉNÉRAL DU TABLEAU (FILTRÉ)</td>
+                <td class="text-right font-mono total-amount">{{ formatAmount(totals().previsionnel) }}</td>
+                <td class="text-right font-mono total-amount">{{ formatAmount(totals().execute) }}</td>
+                <td class="text-right font-mono total-amount">{{ formatAmount(totals().disponible) }}</td>
+                <td colspan="2"></td>
+              </tr>
+            </tfoot>
+          }
+        </table>
+
+        <div class="pagination-controls no-print">
+          <span class="text-sm text-muted">Page {{ currentPage() }} sur {{ totalPages() }} (Total : {{ lignes().length }})</span>
+          <div class="btn-group">
+            <button class="btn btn-outline" [disabled]="currentPage() === 1" (click)="prevPage()">Précédent</button>
+            <button class="btn btn-outline" [disabled]="currentPage() >= totalPages()" (click)="nextPage()">Suivant</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

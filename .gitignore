@@ -1,0 +1,23 @@
+logs/
+# Pièces justificatives téléversées en développement (stockage disque)
+/pieces/
+/gbufet-backend/pieces/
+.idea/*
+.idea/compiler.xml
+.idea/encodings.xml
+.idea/misc.xml
+.idea/workspace.xml
+# Variables d'environnement remplies (modèle : .env.example)
+.env
+.env/*
+docs/env/
+.env.*
+!.env.example
+!.env.*.example
+
+# Livraisons construites par deploy/build-images.sh
+deploy/out/
+
+# Identifiants des comptes de dev/recette (jamais versionnés)
+docs/comptes_utilisateurs.md
+

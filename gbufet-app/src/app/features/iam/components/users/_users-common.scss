@@ -1,0 +1,22 @@
+// Styles partagés par l'écran Utilisateurs et sa fenêtre de saisie (styles encapsulés par composant) :
+// cadre des modales et message d'erreur.
+
+.modal-dialog { max-width: 850px; }
+
+.modal-content {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100 * var(--vh) - 110px);
+}
+
+.card-body {
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* Erreur d'enregistrement affichée dans la fenêtre (reste visible jusqu'à nouvel essai ou fermeture) */
+.modal-error {
+  margin: 4px 0 12px; padding: 10px 14px;
+  background: var(--danger-bg); color: var(--danger-hover); border: 1px solid var(--danger-border);
+  border-radius: var(--radius-md); font-size: 13px; line-height: 1.5;
+}

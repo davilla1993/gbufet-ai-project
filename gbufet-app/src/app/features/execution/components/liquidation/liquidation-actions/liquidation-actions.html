@@ -1,0 +1,46 @@
+@if ((droits().canCreate || droits().canSubmit) && !droits().canValidate && !droits().canApprove) {
+  <div class="action-bar">
+    <div class="action-bar-info" aria-live="polite">
+      @if (selectedCount() > 0) {
+        <span class="selection-info">{{ selectedCount() }} liquidation(s) sélectionnée(s) — {{ formatAmount(totalMontant()) }} FCFA</span>
+      } @else {
+        <span class="selection-hint">Cochez les brouillons à soumettre à l'OD</span>
+      }
+    </div>
+    <div class="action-bar-actions">
+      <button class="btn btn-primary btn-sm" [disabled]="selectedCount() === 0 || submitting()" (click)="submit.emit()">
+        @if (submitting()) { <span class="spinner" aria-hidden="true"></span> } @else { <span class="material-icons-round mi" aria-hidden="true">check</span> }
+        Soumettre à l'OD ({{ selectedCount() }})
+      </button>
+    </div>
+  </div>
+}
+
+@if (droits().canValidate || droits().canApprove) {
+  <div class="action-bar">
+    <div class="action-bar-info" aria-live="polite">
+      @if (selectedCount() > 0) {
+        <span class="selection-info">{{ selectedCount() }} liquidation(s) sélectionnée(s) — {{ formatAmount(totalMontant()) }} FCFA</span>
+      } @else {
+        <span class="selection-hint">Sélectionnez des liquidations pour agir</span>
+      }
+      @if (selectedCount() > 1) {
+        <span class="selection-note">Le rejet se fait liquidation par liquidation, avec un motif.</span>
+      }
+    </div>
+    <div class="action-bar-actions">
+      <button class="btn btn-danger btn-sm" [disabled]="!canReject() || rejecting()" (click)="reject.emit()">
+        @if (rejecting()) { <span class="spinner" aria-hidden="true"></span> } @else { <span class="material-icons-round mi" aria-hidden="true">close</span> }
+        Rejeter
+      </button>
+      <button class="btn btn-primary btn-sm" [disabled]="!canValidate() || validating()" (click)="validate.emit()">
+        @if (validating()) { <span class="spinner" aria-hidden="true"></span> } @else { <span class="material-icons-round mi" aria-hidden="true">check</span> }
+        @if (droits().canApprove && !droits().canValidate) { Approuver ({{ selectedCount() }}) }
+        @else if (droits().canValidate && droits().canApprove) {
+          {{ nextValidCode() === 'C4A' ? 'Approuver' : 'Valider' }} ({{ selectedCount() }})
+        }
+        @else { Valider ({{ selectedCount() }}) }
+      </button>
+    </div>
+  </div>
+}

@@ -1,0 +1,363 @@
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- VUE LISTE                                                             -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+@if (vue() === 'list') {
+  <div class="elaboration-container">
+    @let d = ecran.droits();
+
+    @if (ecran.saisieBloquee()) {
+      <div class="alert alert-saisies-fermees" role="status">
+        <span class="material-icons-round mi" aria-hidden="true">lock</span>
+        <span>Les saisies sont actuellement fermées. Contactez l'administrateur du budget.</span>
+      </div>
+    }
+
+    <!-- En-tête de page -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Saisie des lignes</h1>
+      </div>
+      <app-elaboration-filtres
+        [droits]="d"
+        [exercices]="ecran.exercices()"
+        [exerciceId]="ecran.selectedExerciceId()"
+        [directions]="ecran.directions()"
+        [directionId]="ecran.selectedDirectionIdFilter()"
+        [trimestres]="ecran.trimestres()"
+        [trimestreId]="ecran.selectedTrimestreId()"
+        [saisieOuverte]="ecran.saisieOuverte()"
+        [saisieLoading]="ecran.saisieLoading()"
+        [saisieBloquee]="ecran.saisieBloquee()"
+        (exerciceChange)="ecran.changerExercice($event)"
+        (directionChange)="ecran.changerDirection($event)"
+        (trimestreChange)="ecran.changerTrimestre($event)"
+        (fermerSaisie)="openFermerSaisieConfirm()"
+        (ouvrirSaisie)="ecran.ouvrirSaisie()"
+        (nouvelleSaisie)="openForm()" />
+    </div>
+
+    <!-- Onglets — masqués pour le TGE (profils sans droits d'élaboration budgétaire) -->
+    @if (afficherOnglets(d)) {
+      <div class="tabs-container" role="tablist">
+        <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'PENDING'" [class.active]="ecran.activeTab() === 'PENDING'"   (click)="ecran.setTab('PENDING')">
+          INSTANCES EN ATTENTE
+        </button>
+        <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'VALIDATED'" [class.active]="ecran.activeTab() === 'VALIDATED'" (click)="ecran.setTab('VALIDATED')">
+          INSTANCES VALIDÉES
+        </button>
+        <button class="tab-btn" role="tab" [attr.aria-selected]="ecran.activeTab() === 'REJECTED'" [class.active]="ecran.activeTab() === 'REJECTED'"  (click)="ecran.setTab('REJECTED')">
+          INSTANCES REJETÉES
+        </button>
+      </div>
+    }
+
+  @if (afficherNoticeSoumissionDirecteur(d)) {
+    <div class="tge-notice" role="note">
+      <span class="material-icons-round mi" aria-hidden="true">info</span> Vos brouillons sont soumis à l'approbation de votre directeur.
+    </div>
+  }
+
+  @if (afficherNoticeTge(d)) {
+    <div class="tge-notice">
+      <span class="material-icons-round mi">search</span> Vous visualisez les lignes budgétaires adoptées. Aucune action n'est requise de votre part.
+    </div>
+  }
+
+  <!-- En-tête simplifié -->
+  <div class="header-info recap-header">
+    <div class="recap-title">
+      <span class="recap-icon"><span class="material-icons-round mi">bar_chart</span></span>
+      <span class="recap-label">Récapitulatif de la saisie @if (ecran.selectedExerciceAnnee(); as annee) { — Exercice {{ annee }} }</span>
+    </div>
+  </div>
+
+  <!-- Barres d'actions — uniquement sur l'onglet PENDING -->
+  @if (ecran.selectionActive()) {
+    <app-elaboration-actions
+      [droits]="d"
+      [selectedCount]="ecran.selectedCount()"
+      [totalMontant]="ecran.totalMontantSelected()"
+      [submitTargetCode]="ecran.submitTargetCode()"
+      [montantNulSelectionne]="ecran.hasZeroAmountInSelection()"
+      [canReject]="ecran.canReject()"
+      [canValidateAction]="ecran.canValidateAction()"
+      [submitting]="ecran.submitting()"
+      [validating]="ecran.validating()"
+      [rejecting]="ecran.rejecting()"
+      (submit)="openSubmitConfirm()"
+      (validate)="openValidateConfirm()"
+      (reject)="openRejectModal()" />
+  }
+
+  <!-- ══════════════ ALERTES DE FEEDBACK — sous les boutons d'action, au-dessus du tableau ══════════════ -->
+  @if (ecran.actionSuccess()) {
+    <div class="feedback-banner feedback-success" role="status">
+      <span class="material-icons-round">check_circle</span>
+      <span class="feedback-text">{{ ecran.actionSuccess() }}</span>
+      <button type="button" class="feedback-close" (click)="ecran.actionSuccess.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+  @if (ecran.actionError()) {
+    <div class="feedback-banner feedback-error" role="alert">
+      <span class="material-icons-round">error</span>
+      <span class="feedback-text">{{ ecran.actionError() }}</span>
+      <button type="button" class="feedback-close" (click)="ecran.actionError.set(null)" title="Fermer"><span class="material-icons-round mi">close</span></button>
+    </div>
+  }
+
+  <!-- Tableau (LignesTableComponent) : la recherche et l'impression restent à la page -->
+  <app-lignes-table
+    [lignes]="ecran.processedLignes()"
+    [loading]="ecran.loading()"
+    [selectionActive]="ecran.selectionActive()"
+    [selectableIds]="ecran.selectableIds()"
+    [selectedIds]="ecran.selectedVisibleIds()"
+    [editableIds]="ecran.editableIds()"
+    [signalerPetitsMontants]="d.canSubmit"
+    (toggleSelect)="ecran.toggleSelect($event)"
+    (toggleSelectAll)="ecran.toggleSelectAll()"
+    (detail)="openDetail($event)"
+    (edit)="openEdit($event)"
+    (remove)="askDelete($event)"
+    [historiqueVisible]="d.canHistorique"
+    (historique)="openHistorique($event)"
+    [corrigeableIds]="ecran.corrigeableIds()"
+    (corriger)="openCorrection($event)">
+    <div toolbar class="search-bar-container table-toolbar no-print">
+      <input type="text" class="form-input search-input" placeholder="Rechercher (code, libellé, objet)…" [ngModel]="ecran.searchQuery()" (ngModelChange)="ecran.searchQuery.set($event)">
+      <button class="btn btn-outline btn-print" (click)="printTable()" title="Imprimer le tableau">
+        <span class="material-icons-round icon-18">print</span> Imprimer
+      </button>
+      <button class="btn btn-outline btn-print" (click)="exportExcel()" title="Exporter le tableau vers Excel">
+        <span class="material-icons-round icon-18">table_view</span> Excel
+      </button>
+      @if (d.canReview) {
+        <button class="btn btn-outline btn-print" (click)="imprimerEtatComite()" [disabled]="etatComiteEnCours()"
+                title="Imprimer toutes les lignes « Soumis pour étude » de toutes les directions, pour le comité de direction">
+          <span class="material-icons-round icon-18">groups</span> État pour le comité
+        </button>
+      }
+    </div>
+  </app-lignes-table>
+
+  <!-- ══════════════ MODAL : SOUMISSION ══════════════ -->
+  @if (showSubmitConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelSubmit()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.submitting()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-info-light"><span class="material-icons-round mi">send</span></div>
+          <div>
+            <h3 class="modal-title">Confirmer la soumission</h3>
+            <p class="modal-sub">{{ ecran.submitConfirmLabel() }}</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="confirm-summary">
+            <span class="confirm-count">{{ ecran.selectedCount() }}</span> ligne(s) —
+            Total : <strong>{{ formatAmount(ecran.totalMontantSelected()) }} FCFA</strong>
+          </div>
+          <div class="confirm-breakdown">
+            @for (item of ecran.selectedByDirection(); track item.direction) {
+              <div class="breakdown-row">
+                <span class="breakdown-dir">{{ item.direction }}</span>
+                <span class="breakdown-cnt font-bold">{{ item.count }} ligne(s)</span>
+              </div>
+            }
+          </div>
+          <p class="confirm-warning">
+            <span class="material-icons-round mi">warning</span> @if (ecran.submitTargetCode() === 'D1') {
+              Ces brouillons seront soumis pour étude au nom de la direction.
+            } @else {
+              Cette action transmet les propositions à l'OD pour validation formelle.
+            }
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelSubmit()">Annuler</button>
+          <button class="btn btn-primary" [disabled]="ecran.submitting()" (click)="confirmSubmit()">
+             @if (ecran.submitting()) { <span class="spinner"></span> Traitement… } @else { Confirmer la soumission }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══════════════ MODAL : VALIDATION OD/OP ══════════════ -->
+  @if (showValidateConfirm()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelValidate()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.validating()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-success-light"><span class="material-icons-round mi">check_circle</span></div>
+          <div>
+            @if (d.canAdopt) {
+              <h3 class="modal-title">Confirmer l'adoption</h3>
+              <p class="modal-sub">Vous allez adopter définitivement {{ ecran.selectedCount() }} ligne(s) au budget.</p>
+            } @else {
+              <h3 class="modal-title">Confirmer la validation</h3>
+              <p class="modal-sub">Vous allez approuver {{ ecran.selectedCount() }} proposition(s) budgétaire(s).</p>
+            }
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="confirm-summary">
+            <span class="confirm-count">{{ ecran.selectedCount() }}</span> ligne(s) —
+            Total : <strong>{{ formatAmount(ecran.totalMontantSelected()) }} FCFA</strong>
+          </div>
+          <div class="confirm-breakdown">
+            @for (l of ecran.selectedList(); track l.publicId) {
+              <div class="breakdown-row">
+                <span class="font-mono font-bold text-primary">{{ l.nomenclature.code }}</span>
+                <span class="text-sm truncate breakdown-libelle">{{ l.nomenclature.libelle }}</span>
+                <span class="font-mono">{{ formatAmount(l.montantPrevisionnel) }}</span>
+              </div>
+            }
+          </div>
+          @if (d.canAdopt) {
+            <p class="confirm-warning"><span class="material-icons-round mi">warning</span> L'adoption est définitive. Les lignes passent au statut <strong>Adopté</strong> et pourront être liquidées.</p>
+          } @else {
+            <p class="confirm-warning"><span class="material-icons-round mi">warning</span> Cette action transmet les dossiers à l'Ordonnateur Principal pour adoption finale.</p>
+          }
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelValidate()">Annuler</button>
+          <button class="btn btn-primary" [disabled]="ecran.validating()" (click)="confirmValidate()">
+            @if (ecran.validating()) { <span class="spinner"></span> Traitement… }
+            @else {
+                @if (d.canAdopt) { Adopter définitivement } @else { Confirmer la validation }
+            }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══════════════ MODAL : REJET AVEC MOTIF ══════════════ -->
+  @if (showRejectModal()) {
+    <dialog appModale class="modal-dialog" (fermer)="cancelReject()" [occupee]="ecran.rejecting()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-danger-light"><span class="material-icons-round mi">close</span></div>
+          <div>
+            <h3 class="modal-title">Motif du rejet</h3>
+            <p class="modal-sub">Le motif est obligatoire et sera consigné dans le dossier.</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          @let ligne = ecran.selectedList()[0];
+          @if (ligne) {
+            <div class="reject-target">
+              <span class="font-mono font-bold">{{ ligne.nomenclature.code }}</span>
+              <span class="text-sm truncate reject-libelle">{{ ligne.nomenclature.libelle }}</span>
+              <span class="font-mono font-bold text-danger">{{ formatAmount(ligne.montantPrevisionnel) }} FCFA</span>
+            </div>
+          }
+          <div class="form-group motif-rejet-group">
+            <label for="elaboration-motif-rejet" class="form-label">Motif du rejet <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="elaboration-motif-rejet" aria-required="true" class="form-input" rows="4" [(ngModel)]="motifRejet" maxlength="500"
+                      placeholder="Expliquez précisément la raison du rejet de cette proposition…"></textarea>
+            @if (motifError()) {
+              <div class="field-error" role="alert">{{ motifError() }}</div>
+            }
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelReject()">Annuler</button>
+          <button class="btn btn-danger" [disabled]="!motifRejet.trim() || ecran.rejecting()" (click)="confirmReject()">
+            Confirmer le rejet
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══════════════ MODAL : SUPPRESSION ══════════════ -->
+  @if (toDelete()) {
+    <dialog appModale class="modal-dialog modal-sm" (fermer)="cancelDelete()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.deleting()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-danger-light"><span class="material-icons-round mi">delete</span></div>
+          <div>
+            <h3 class="modal-title">Confirmer la suppression</h3>
+            <p class="modal-sub">Cette action est irréversible.</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="delete-summary">
+            <div class="delete-code font-mono font-bold">{{ toDelete()!.nomenclature.code }}</div>
+            <div class="delete-libelle text-sm">{{ toDelete()!.nomenclature.libelle }}</div>
+            <div class="delete-amount font-mono font-bold text-danger">{{ formatAmount(toDelete()!.montantPrevisionnel) }} FCFA</div>
+            <div class="delete-dir text-xs text-muted">Direction : {{ toDelete()!.direction.code }}</div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelDelete()">Annuler</button>
+          <button class="btn btn-danger" [disabled]="ecran.deleting()" (click)="confirmDelete()">
+            @if (ecran.deleting()) { Suppression… } @else { Supprimer définitivement }
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  <!-- ══════════════ MODAL : ÉDITION ══════════════ -->
+  @if (toEdit()) {
+    <app-ligne-edit-modal [ligne]="toEdit()!" (saved)="onEditSaved()" (closed)="toEdit.set(null)" />
+  }
+  @if (toCorrect(); as c) {
+    <app-ligne-edit-modal [ligne]="c" [correction]="true" [trimestres]="ecran.trimestres()"
+                          (saved)="onCorrectionSaved()" (closed)="toCorrect.set(null)" />
+  }
+
+  <!-- ══════════════ MODAL : DÉTAIL ══════════════ -->
+  @if (detailLigne()) {
+    <app-ligne-detail-modal [ligne]="detailLigne()!" [historiqueVisible]="ecran.droits().canHistorique"
+                            (closed)="closeDetail()" (historique)="openHistorique(detailLigne()!)" />
+  }
+  @if (historiqueLigne(); as h) {
+    <app-ligne-historique-modal [ligne]="h" (closed)="closeHistorique()" />
+  }
+  <!-- ══════════════ MODAL : FERMETURE DES SAISIES ══════════════ -->
+  @if (showFermerSaisieConfirm()) {
+    <dialog appModale class="modal-dialog modal-sm" (fermer)="cancelFermerSaisieConfirm()" role="alertdialog" [fermableParFond]="true" [occupee]="ecran.saisieLoading()">
+      <div class="card">
+        <div class="modal-header">
+          <div class="modal-icon bg-warning-light"><span class="material-icons-round mi">lock</span></div>
+          <div>
+            <h3 class="modal-title">Fermeture des saisies</h3>
+            <p class="modal-sub">Cette action bloquera la création de prévisions pour toutes les directions.</p>
+          </div>
+        </div>
+        <div class="modal-body">
+          <p class="confirm-fermeture-text">
+            Êtes-vous sûr de vouloir fermer les saisies ? Les directions ne pourront plus enregistrer de nouvelles prévisions budgétaires. Vous pourrez les réouvrir à tout moment.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" (click)="cancelFermerSaisieConfirm()">Annuler</button>
+          <button class="btn btn-danger" [disabled]="ecran.saisieLoading()" (click)="confirmerFermerSaisie()">
+            @if (ecran.saisieLoading()) { <span class="spinner"></span> } Fermer les saisies
+          </button>
+        </div>
+      </div>
+    </dialog>
+  }
+
+  </div>
+}
+
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+<!-- VUE FORMULAIRE (SAISIE EN LOT)                                        -->
+<!-- ══════════════════════════════════════════════════════════════════════ -->
+@if (vue() === 'form') {
+  @let d = ecran.droits();
+  <app-saisie-lot
+    [exercicePublicId]="ecran.selectedExerciceId()"
+    [trimestres]="ecran.trimestres()"
+    [directions]="ecran.directions()"
+    [directionUtilisateurId]="d.directionId"
+    [vueGlobale]="d.isGlobalView"
+    [directionFixe]="d.canSaisir && !d.isGlobalView"
+    [userDirectionName]="ecran.userDirectionName()"
+    [trimestreInitialId]="ecran.selectedTrimestreId()"
+    (closed)="backToList()" />
+}
