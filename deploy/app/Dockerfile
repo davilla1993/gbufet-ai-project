@@ -2,7 +2,7 @@
 # Construite depuis la racine du dépôt :  docker build -f deploy/app/Dockerfile -t sygefe-app:<version> .
 
 # ── 1. Écran Angular (servi sous /sygefe/) ───────────────────────────────────
-FROM node:22.23-alpine AS frontend
+FROM node:22.24-alpine AS frontend
 WORKDIR /build
 COPY gbufet-app/package.json gbufet-app/package-lock.json ./
 RUN npm ci --no-audit --no-fund
